@@ -1,1 +1,208 @@
+# Specification: Full-Stack Calculator
 
+This document was written before the implementation. It defines what is being built, the behaviour expected in edge cases, and the reasons behind the main decisions.
+
+## 1. Goal
+
+A calculator web application where a React frontend collects the input and a Go REST API performs every calculation. The priorities, in order, are correctness, clarity and maintainability. Extra features come last.
+
+## 2. Scope
+
+**In scope**
+
+- Seven operations: addition, subtraction, multiplication, division, exponentiation, square root and percentage
+- A keypad interface with left-to-right chaining
+- Input validation in both layers
+- Unit tests and a coverage report for both layers
+- One Docker image that runs the whole application
+
+**Out of scope**
+
+- Operator precedence and parentheses. Chained operations run from left to right (see section 6)
+- Memory keys and scientific functions beyond square root and power
+- Calculation history, persistence, user accounts and authentication
+- Arbitrary-precision arithmetic (see section 7)
+- Cloud deployment
+
+## 3. Operations
+
+| Operation | `operation` value | Operands | Result |
+|---|---|---|---|
+| Addition | `add` | `a`, `b` | a + b |
+| Subtraction | `subtract` | `a`, `b` | a - b |
+| Multiplication | `multiply` | `a`, `b` | a × b |
+| Division | `divide` | `a`, `b` | a ÷ b |
+| Exponentiation | `power` | `a`, `b` | a raised to b |
+| Square root | `sqrt` | `a` only | √a |
+| Percentage | `percentage` | `a`, `b` | a% of b, that is a × b ÷ 100 |
+
+"Percentage" is ambiguous in the assignment. Here it means "a% of b", so 15 and 200 give 30. The UI labels it "% of" to make this explicit.
+
+## 4. API contract
+
+### `POST /api/v1/calculate`
+
+Request:
+
+```json
+{ "operation": "divide", "a": 10, "b": 4 }
+```
+
+Response, `200 OK`:
+
+```json
+{ "result": 2.5 }
+```
+
+Error response, for every error in the table below:
+
+```json
+{ "error": { "code": "DIVISION_BY_ZERO", "message": "Cannot divide by zero." } }
+```
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `INVALID_REQUEST` | Malformed JSON, wrong types, unknown fields, or a number too large for a float64 |
+| 400 | `UNKNOWN_OPERATION` | `operation` is missing or not in section 3 |
+| 400 | `MISSING_OPERAND` | A required operand is absent or `null` |
+| 400 | `UNEXPECTED_OPERAND` | `b` is sent with `sqrt` |
+| 422 | `DIVISION_BY_ZERO` | Division with `b` = 0 |
+| 422 | `NEGATIVE_SQUARE_ROOT` | Square root of a negative number |
+| 422 | `UNDEFINED_RESULT` | A power with no real result |
+| 422 | `RESULT_OUT_OF_RANGE` | The result is too large for a float64 |
+| 500 | `INTERNAL_ERROR` | Unexpected failure. Details are logged, never returned |
+
+`400` means the request itself is wrong. `422` means the request is well formed but the calculation is not possible.
+
+## 5. Edge cases
+
+Each row must have at least one backend test.
+
+| Input | Expected |
+|---|---|
+| `divide` 5, 0 | `DIVISION_BY_ZERO` |
+| `divide` 0, 5 | 0 |
+| `multiply` 0, -5 | 0, never `-0` |
+| `sqrt` 0 | 0 |
+| `sqrt` -4 | `NEGATIVE_SQUARE_ROOT` |
+| `power` 0, 0 | 1 (the convention used by Go and JavaScript) |
+| `power` 2, -1 | 0.5 |
+| `power` 0, -1 | `UNDEFINED_RESULT` (it is a division by zero) |
+| `power` -8, 0.5 | `UNDEFINED_RESULT` (not a real number) |
+| `power` 10, 400 | `RESULT_OUT_OF_RANGE` |
+| `percentage` 15, 200 | 30 |
+| `{"operation":"add","a":0,"b":5}` | 5. A zero operand is not a missing operand |
+| `{"operation":"add","a":5}` | `MISSING_OPERAND` |
+| `{"operation":"add","a":"5","b":1}` | `INVALID_REQUEST` |
+| `{"operation":"add","a":1e999,"b":1}` | `INVALID_REQUEST` |
+
+Go's JSON encoder cannot represent `NaN` or infinity, so the calculator must check every result before it reaches the HTTP layer.
+
+## 6. Frontend behaviour
+
+A keypad calculator with a display. The display has two lines: the pending operation, such as `5 ×`, and the current number.
+
+**Keys:** digits, decimal point, `±`, `+`, `−`, `×`, `÷`, `xʸ`, `√`, `% of`, `=`, backspace and `C`.
+
+### Chaining
+
+Operations run immediately, from left to right, without precedence. This is how basic desk calculators work.
+
+- Pressing an operator while a complete operation is pending sends that operation to the API. Its result becomes the first operand of the next one.
+- The upper line shows the intermediate result (`5 ×`), so the user can see that 2 + 3 was already calculated.
+- Each API call contains exactly one operation. The backend knows nothing about chaining.
+- The next operation uses the unrounded result, not the rounded number on the display.
+
+### Key rules
+
+- Pressing a second operator straight after the first replaces it.
+- `√` applies at once to the number on the display, and leaves any pending operation waiting. It is disabled when no number has been entered.
+- `% of` is an operator like the others: `15`, `% of`, `200`, `=`.
+- `±` changes the sign of the number on the display. This is input editing, not a calculation.
+- `=` is disabled until both operands are present. Pressing it again after a result does nothing.
+- After a result, a digit starts a new number and an operator continues from the result.
+- An entry has at most 15 digits and one decimal point. A second point is ignored.
+- All keys are disabled while a request is in progress, so requests cannot overlap.
+- `C` clears everything.
+
+### Required key sequences
+
+Each row must have a frontend test.
+
+| Keys | Expected |
+|---|---|
+| `2 + 3 × 4 =` | 20, not 14 |
+| `5 + × 3 =` | 15 |
+| `9 + 1 6 √ =` | 13 |
+| `1 5 % of 2 0 0 =` | 30 |
+| `5 ± × 2 =` | -10 |
+| `2 + 3 = × 4 =` | 20 |
+| `2 + 3 = 7` | A new entry, 7 |
+| `2 + 3 = =` | 5 |
+| `1 . 5 . 2` | 1.52 |
+| `1 ÷ 3 × 3 =` | 1, because the unrounded result is used |
+| `8 ÷ 0 =`, then `5` | The error message, then a new entry, 5 |
+
+### Errors
+
+- Calculation errors from the API are shown using their `message`. The user continues with `C` or by typing a new number.
+- If the server cannot be reached, a general message is shown and the operation is kept, so the same key can be pressed again.
+
+### Validation
+
+The keypad prevents invalid input instead of reporting it afterwards: it cannot produce letters, two decimal points or an incomplete operation. The backend validates everything again, because it cannot trust its clients. Mathematical rules such as division by zero live only in the backend.
+
+### Display, keyboard and accessibility
+
+- Results are displayed with up to 15 significant digits.
+- The physical keyboard works: digits, `+ - * / ^`, Enter for `=`, Escape for `C`, and Backspace. Both `.` and `,` enter a decimal point.
+- Enter always means `=`, even when a button has focus. Space activates the focused button.
+- The layout works from 320 px wide. Every key has an accessible name, and results and errors are announced to screen readers.
+
+## 7. Design decisions
+
+| Decision | Alternative considered | Reason |
+|---|---|---|
+| One `calculate` endpoint | One endpoint per operation | All operations share the same request, response and errors. Adding one does not add a route |
+| Go standard library `net/http` | Gin, Echo, Chi | One endpoint does not justify a dependency |
+| `float64` | Decimal library | Enough for a general calculator, and it supports roots and fractional powers directly. A system handling money would need decimals or integer cents |
+| API returns the unrounded result, UI formats it | Round in the backend | Rounding is a display concern. The API can return `0.30000000000000004` for 0.1 + 0.2, and the UI shows `0.3`. Tiny leftovers can still appear in chains such as 0.1 + 0.2 - 0.3 |
+| Keypad with left-to-right chaining | Form with two fields; keypad with precedence | A keypad is what users expect from a calculator. Left-to-right chaining needs no expression parser and keeps one operation per request |
+| `useReducer` with a pure reducer | Redux, React Query, several `useState` | The keypad rules are state transitions. A pure function can be tested without rendering anything |
+| Go serves the built frontend in Docker | Two containers with Nginx | One image and one origin, so no CORS configuration. In development the Vite proxy does the same job |
+
+## 8. Architecture
+
+```
+backend/
+  cmd/server/            starts the server
+  internal/calculator/   arithmetic and its rules, no HTTP
+  internal/httpapi/      JSON, validation, status codes
+frontend/src/
+  api/                   the only place that calls fetch
+  components/            UI
+  calculator/            keypad reducer, and the hook that connects it to the API
+  lib/                   result formatting
+Dockerfile               builds both and runs one server
+```
+
+The `calculator` package does not know about HTTP, so it can be tested with plain function calls and reused elsewhere.
+
+## 9. Testing
+
+- **Calculator:** table-driven tests for every operation and the numeric cases in section 5. Target: 100% coverage.
+- **HTTP layer:** `httptest` for successful requests, every client error code and the error format.
+- **Frontend:** Vitest for the reducer and formatting. React Testing Library for the key sequences in section 6, the physical keyboard, API errors and network failure. `fetch` is mocked.
+- **Overall target:** at least 80% in each layer. Coverage is a guide. The cases in sections 5 and 6 matter more than the number.
+
+The coverage summary is saved in `docs/coverage.md`, with the commands to reproduce it.
+
+## 10. Definition of done
+
+- [ ] All operations work from the UI and through `curl`
+- [ ] Every case in sections 5 and 6 has a passing test
+- [ ] Tests, linters and builds pass in both layers
+- [ ] `docker build` and `docker run` start the complete application
+- [ ] The README instructions work from a fresh clone
+- [ ] The README includes setup, how to run, API examples and design decisions
+- [ ] `docs/coverage.md` and `PROMPTS.md` are up to date
