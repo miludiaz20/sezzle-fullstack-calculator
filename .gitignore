@@ -1,1 +1,19 @@
+# Frontend (Node / Vite)
+node_modules/
+dist/
+coverage/
 
+# Backend (Go)
+*.out
+*.exe
+
+# Environment variables
+.env
+.env.local
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
