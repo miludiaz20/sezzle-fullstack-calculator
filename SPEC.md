@@ -40,6 +40,9 @@ A calculator web application where a React frontend collects the input and a Go 
 
 ## 4. API contract
 
+### `GET /health`
+Returns `200 OK` with `{ "status": "ok" }`.
+
 ### `POST /api/v1/calculate`
 
 Request:
@@ -158,6 +161,15 @@ The keypad prevents invalid input instead of reporting it afterwards: it cannot 
 - The physical keyboard works: digits, `+ - * / ^`, Enter for `=`, Escape for `C`, and Backspace. Both `.` and `,` enter a decimal point.
 - Enter always means `=`, even when a button has focus. Space activates the focused button.
 - The layout works from 320 px wide. Every key has an accessible name, and results and errors are announced to screen readers.
+
+### Visual design
+- English UI, single light theme, centered card layout with subtle shadow/border on a neutral background.
+- 4-column button grid with a classic calculator layout (`C`, backspace and secondary actions at the top; primary operators in the right column).
+- Distinct accent color for operators and a highlighted primary color for `=`.
+- Display uses tabular numerals (`font-variant-numeric: tabular-nums`) so digits do not shift while typing.
+- Long numbers shrink font size dynamically instead of overflowing or truncating.
+- Clear visual distinction for disabled buttons and visible focus rings (`:focus-visible`) for keyboard navigation.
+- Error messages appear inside the display area in a distinct muted red color without shifting the keypad layout.
 
 ## 7. Design decisions
 
