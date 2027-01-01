@@ -295,6 +295,6 @@ The coverage summary is saved in `docs/coverage.md`, with the commands to reprod
 - [x] Every case in sections 5 and 6 has a passing test
 - [x] Tests, linters and builds pass in both layers
 - [x] `docker build` and `docker run` start the complete application
-- [ ] The README instructions work from a fresh clone
+- [x] The README instructions work from a fresh clone
 - [x] The README includes setup, how to run, API examples and design decisions
 - [x] `docs/coverage.md` and `PROMPTS.md` are up to date
