@@ -50,3 +50,11 @@ Step 2 is reviewed and approved. I also ran the manual checks against the runnin
 ```
 
 Produced: the step 2 commit, the React + TypeScript project with its test, lint and build commands, and `formatResult` with its tests.
+
+## Step 4: reducer, number entry
+
+```text
+Step 3 looks good (including pinning TypeScript to 6.0, adding @testing-library/dom, and keeping JavaScript's notation for very large/small results). Please commit Step 3 on feat/calculator-app with a clear commit message, then proceed with Step 4 (reducer: number entry) and stop for my review.
+```
+
+Produced: the step 3 commit, and the number entry part of the keypad reducer with its tests.
