@@ -125,6 +125,38 @@ describe('key sequences from SPEC.md section 6', () => {
       shown: '1',
     },
     {
+      keys: '5 × ⌫ − 3 =',
+      exchanges: [{ request: { operation: 'subtract', a: 5, b: 3 }, result: 2 }],
+      shown: '2',
+    },
+    {
+      keys: '5 × − ⌫ ⌫ − 3 =',
+      exchanges: [{ request: { operation: 'subtract', a: 5, b: 3 }, result: 2 }],
+      shown: '2',
+    },
+    { keys: '9 × ⌫ ⌫', exchanges: [], shown: '0' },
+    { keys: '1 2 + ⌫ ⌫', exchanges: [], shown: '1' },
+    { keys: '5 + ⌫ 7', exchanges: [], shown: '57' },
+    { keys: '1 . 5 0 × ⌫', exchanges: [], shown: '1.50' },
+    { keys: '× ⌫ − 5', exchanges: [], shown: '-5' },
+    {
+      keys: '2 + 3 × ⌫ × 4 =',
+      exchanges: [
+        { request: { operation: 'add', a: 2, b: 3 }, result: 5 },
+        { request: { operation: 'multiply', a: 5, b: 4 }, result: 20 },
+      ],
+      shown: '20',
+    },
+    {
+      // The second request proves that the returned number is not rounded.
+      keys: '1 ÷ 3 × ⌫ × 3 =',
+      exchanges: [
+        { request: { operation: 'divide', a: 1, b: 3 }, result: 0.3333333333333333 },
+        { request: { operation: 'multiply', a: 0.3333333333333333, b: 3 }, result: 1 },
+      ],
+      shown: '1',
+    },
+    {
       keys: '− 5 + 8 =',
       exchanges: [{ request: { operation: 'add', a: -5, b: 8 }, result: 3 }],
       shown: '3',
@@ -239,6 +271,33 @@ describe('key sequences from SPEC.md section 6', () => {
     await press('− 9 √')
     expect(sentRequests()).toEqual([{ operation: 'sqrt', a: -9 }])
     expect(display().getByText(message)).toBeInTheDocument()
+  })
+
+  it('5 + 3 ⌫ ⌫ shows 5, with nothing pending', async () => {
+    await press('5 + 3 ⌫')
+    expect(display().getByText('5 +')).toBeInTheDocument()
+    expect(keyButton('⌫')).toHaveAttribute('aria-disabled', 'false')
+
+    await press('⌫')
+    expect(display().queryByText('5 +')).not.toBeInTheDocument()
+    expect(display().getByText('5')).toBeInTheDocument()
+    expect(keyButton('⌫')).toHaveAttribute('aria-disabled', 'false')
+  })
+
+  it('2 + 3 × ⌫ shows 5, and ⌫ is then disabled', async () => {
+    respondWith(5)
+    await press('2 + 3 × ⌫')
+    expect(display().queryByText('5 ×')).not.toBeInTheDocument()
+    expect(display().getByText('5')).toBeInTheDocument()
+    expect(keyButton('⌫')).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('− 5 × shows (-5) × on the upper line only', async () => {
+    await press('− 5')
+    expect(display().getByText('-5')).toBeInTheDocument()
+    await press('×')
+    expect(display().getByText('(-5) ×')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(/^-5 ×$/)
   })
 
   it('5 × − = keeps = disabled and sends no request', async () => {

@@ -74,7 +74,7 @@ const numberExpected: CalculatorState = { ...initialState, current: null }
 
 const withPending: CalculatorState = {
   ...numberExpected,
-  pending: { operation: 'add', firstOperand: 2 },
+  pending: { operation: 'add', firstOperand: 2, firstOperandText: '2' },
 }
 
 describe('number entry', () => {
@@ -153,13 +153,56 @@ describe('pending operation', () => {
   })
 })
 
+describe('backspace on a pending operator', () => {
+  // The first rows are in SPEC.md section 6.
+  it.each([
+    { keys: '5 + 3 ⌫ ⌫', text: '5' },
+    { keys: '9 × ⌫ ⌫', text: '0' },
+    { keys: '1 2 + ⌫ ⌫', text: '1' },
+    { keys: '5 + ⌫ 7', text: '57' },
+    { keys: '1 . 5 0 × ⌫', text: '1.50' },
+    { keys: '× ⌫ − 5', text: '-5' },
+    { keys: '5 × − ⌫ ⌫', text: '5' },
+    { keys: '− 5 × ⌫', text: '-5' },
+    { keys: '1 . 5 0 × ÷ ⌫', text: '1.50' },
+  ])('returns a typed operand as it was typed: $keys', ({ keys, text }) => {
+    expect(press(keys)).toEqual({ ...initialState, current: { kind: 'entry', text } })
+  })
+
+  it('goes back to the initial state when the operand was the initial 0', () => {
+    expect(press('× ⌫')).toEqual(initialState)
+  })
+
+  it('removes the sign before the operator', () => {
+    expect(press('5 × − ⌫')).toEqual(press('5 ×'))
+  })
+
+  // SPEC.md section 6, 2 + 3 × ⌫
+  it.each([
+    { name: 'an intermediate result', keys: '2 + 3 × ⌫' },
+    { name: 'a final result', keys: '2 + 3 = × ⌫' },
+    { name: 'a result of √', keys: '2 5 √ × ⌫' },
+  ])('returns $name as a result that cannot be edited', ({ keys }) => {
+    const { state } = run(keys, [5])
+    expect(state).toEqual(afterResult)
+    expect(press('⌫', state)).toBe(state)
+  })
+})
+
 describe('isKeyEnabled', () => {
   it.each([
     { name: 'the initial 0', state: initialState, toggleSign: true, backspace: true },
-    { name: 'a number expected', state: withPending, toggleSign: true, backspace: false },
+    { name: 'a number expected', state: withPending, toggleSign: true, backspace: true },
     { name: 'only a sign', state: press('−', withPending), toggleSign: true, backspace: true },
     { name: 'an entry', state: press('5'), toggleSign: true, backspace: true },
     { name: 'a result', state: afterResult, toggleSign: true, backspace: false },
+    { name: 'an error', state: numberExpected, toggleSign: true, backspace: false },
+    {
+      name: 'a result as second number',
+      state: { ...withPending, current: afterResult.current },
+      toggleSign: true,
+      backspace: false,
+    },
   ])('with $name', ({ state, toggleSign, backspace }) => {
     expect(isKeyEnabled(state, { type: 'toggleSign' })).toBe(toggleSign)
     expect(isKeyEnabled(state, { type: 'backspace' })).toBe(backspace)
@@ -175,7 +218,7 @@ describe('2 + 3 × 4 =, step by step', () => {
     expect(state).toEqual({ ...initialState, current: { kind: 'entry', text: '2' } })
 
     state = press('+', state)
-    expect(state).toEqual({ ...numberExpected, pending: { operation: 'add', firstOperand: 2 } })
+    expect(state).toEqual(withPending)
 
     state = press('3', state)
     const beforeFirstRequest = state
@@ -189,7 +232,10 @@ describe('2 + 3 × 4 =, step by step', () => {
     })
 
     state = calculatorReducer(state, { type: 'calculationSucceeded', result: 5 })
-    expect(state).toEqual({ ...numberExpected, pending: { operation: 'multiply', firstOperand: 5 } })
+    expect(state).toEqual({
+      ...numberExpected,
+      pending: { operation: 'multiply', firstOperand: 5, firstOperandText: '' },
+    })
 
     state = press('4', state)
     const beforeSecondRequest = state
@@ -266,6 +312,33 @@ describe('key sequences', () => {
     {
       // The second request proves that the unrounded result is used.
       keys: '1 ÷ 3 × 3 =',
+      exchanges: [
+        { request: { operation: 'divide', a: 1, b: 3 }, result: 0.3333333333333333 },
+        { request: { operation: 'multiply', a: 0.3333333333333333, b: 3 }, result: 1 },
+      ],
+      current: { kind: 'result', value: 1 },
+    },
+    {
+      keys: '5 × ⌫ − 3 =',
+      exchanges: [{ request: { operation: 'subtract', a: 5, b: 3 }, result: 2 }],
+      current: { kind: 'result', value: 2 },
+    },
+    {
+      keys: '5 × − ⌫ ⌫ − 3 =',
+      exchanges: [{ request: { operation: 'subtract', a: 5, b: 3 }, result: 2 }],
+      current: { kind: 'result', value: 2 },
+    },
+    {
+      keys: '2 + 3 × ⌫ × 4 =',
+      exchanges: [
+        { request: { operation: 'add', a: 2, b: 3 }, result: 5 },
+        { request: { operation: 'multiply', a: 5, b: 4 }, result: 20 },
+      ],
+      current: { kind: 'result', value: 20 },
+    },
+    {
+      // The second request proves that the returned number is not rounded.
+      keys: '1 ÷ 3 × ⌫ × 3 =',
       exchanges: [
         { request: { operation: 'divide', a: 1, b: 3 }, result: 0.3333333333333333 },
         { request: { operation: 'multiply', a: 0.3333333333333333, b: 3 }, result: 1 },
@@ -392,7 +465,7 @@ describe('while the entry is only the sign', () => {
   it('keeps the operation and shows the sign', () => {
     expect(onlySign).toEqual({
       ...initialState,
-      pending: { operation: 'multiply', firstOperand: 5 },
+      pending: { operation: 'multiply', firstOperand: 5, firstOperandText: '5' },
       current: { kind: 'entry', text: '-' },
     })
   })
@@ -538,6 +611,7 @@ describe('server unavailable', () => {
     { entered: '9 + 1 6', key: '√' },
     { entered: '5 × − 3', key: '=' },
     { entered: '5 × − 3', key: '−' },
+    { entered: '5 × ⌫ − 3', key: '=' },
   ])('keeps $entered and sends the same request when $key is pressed again', ({ entered, key }) => {
     const firstAttempt = press(`${entered} ${key}`)
     const failed = calculatorReducer(firstAttempt, { type: 'serverUnavailable' })

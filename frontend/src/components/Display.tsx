@@ -10,7 +10,7 @@ interface DisplayProps {
 export function Display({ state }: DisplayProps) {
   const { pending, current, errorMessage } = state
   const pendingText = pending
-    ? `${formatResult(pending.firstOperand)} ${operatorSymbols[pending.operation]}`
+    ? `${formatFirstOperand(pending.firstOperand)} ${operatorSymbols[pending.operation]}`
     : ''
   const currentText = formatOperand(current)
   return (
@@ -34,6 +34,12 @@ export function Display({ state }: DisplayProps) {
 function lengthOf(text: string): CSSProperties {
   // React's types do not include custom CSS properties.
   return { '--length': Math.max(text.length, 1) } as CSSProperties
+}
+
+/** Parentheses keep the sign apart from the operator: "(-5) −" and not "-5 −". */
+function formatFirstOperand(value: number): string {
+  const text = formatResult(value)
+  return text.startsWith('-') ? `(${text})` : text
 }
 
 function formatOperand(operand: Operand | null): string {

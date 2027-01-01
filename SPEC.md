@@ -103,7 +103,7 @@ Go's JSON encoder cannot represent `NaN` or infinity, so the calculator must che
 
 ## 6. Frontend behaviour
 
-A keypad calculator with a display. The display has two lines: the pending operation, such as `5 ×`, and the current number.
+A keypad calculator with a display. The display has two lines: the pending operation, such as `5 ×`, and the current number. A negative first operand is shown in parentheses on the upper line only, such as `(-5) ×`.
 
 **Keys:** digits, decimal point, `±`, `+`, `−`, `×`, `÷`, `xʸ`, `√`, `% of`, `=`, backspace and `C`.
 
@@ -123,6 +123,10 @@ Operations run immediately, from left to right, without precedence. This is how 
 - `√` applies at once to the number on the display, and leaves any pending operation waiting. It is disabled when there is no number on the display.
 - `% of` is an operator like the others: `15`, `% of`, `200`, `=`.
 - `±` changes the sign of the number or result on the display. This is input editing, not a calculation. When the display shows exactly 0, or a number is expected, it starts a negative entry instead.
+- Backspace undoes the last thing typed, and results cannot be edited. It deletes the last character of an entry. When an operator is pending and no second number has been entered, it removes the operator, and the first operand returns to the display:
+  - If it was typed, it returns exactly as it was typed and can still be edited. This includes the initial `0`, so the calculator returns to its initial state.
+  - If it was a result, including an intermediate result or the result of `√`, it returns as a result with its unrounded value.
+- This is how `×` can be changed to `−`, which would otherwise be a sign.
 - `=` is disabled until both operands are present. Pressing it again after a result does nothing.
 - After a result, a digit starts a new number and an operator continues from the result.
 - An entry has at most 15 digits and one decimal point. A second point is ignored.
@@ -143,7 +147,7 @@ While the entry is only the sign, it is not a number yet:
 
 - `=` and `√` are disabled, and no request is sent.
 - A digit or the decimal point continues the entry.
-- Backspace or `±` removes the sign. The display goes back to 0, or to waiting for a number if an operation is pending.
+- Backspace or `±` removes the sign. The display goes back to 0, or to waiting for a number if an operation is pending. In that case, the next backspace removes the operator.
 - Pressing `−` again does nothing.
 - If an operation is pending, any other operator replaces it and discards the sign.
 
@@ -183,6 +187,18 @@ Each row must have a frontend test.
 | `± ± 5` | 5 |
 | `5 × ± ± 3 =` | 15 |
 | `8 ÷ 0 =`, then `± 5` | A new entry, -5 |
+| `5 × ⌫ − 3 =` | 2 |
+| `5 + 3 ⌫ ⌫` | 5, with nothing pending |
+| `5 × − ⌫ ⌫ − 3 =` | 2 |
+| `9 × ⌫ ⌫` | 0 |
+| `1 2 + ⌫ ⌫` | 1 |
+| `5 + ⌫ 7` | 57 |
+| `1 . 5 0 × ⌫` | 1.50 |
+| `2 + 3 × ⌫` | 5, and backspace is then disabled |
+| `× ⌫ − 5` | The entry -5, with no request |
+| `2 + 3 × ⌫ × 4 =` | 20 |
+| `1 ÷ 3 × ⌫ × 3 =` | 1, because the returned number is not rounded |
+| `− 5 ×` | The upper line shows `(-5) ×` |
 
 ### Errors
 

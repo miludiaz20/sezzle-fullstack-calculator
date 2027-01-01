@@ -75,6 +75,12 @@ describe('physical keyboard', () => {
     expect(display().getByText('0')).toBeInTheDocument()
   })
 
+  it('removes a pending operator with Backspace', async () => {
+    respondWith(2)
+    await type('5 * {Backspace} - 3 {Enter}')
+    expect(sentRequests()).toEqual([{ operation: 'subtract', a: 5, b: 3 }])
+  })
+
   it('ignores keys that the calculator does not use', async () => {
     await type('7 a')
     expect(display().getByText('7')).toBeInTheDocument()

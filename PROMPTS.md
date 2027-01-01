@@ -284,3 +284,79 @@ Update the "Visual design" part of SPEC.md section 6. Run the tests, lint and bu
 ```
 
 Produced: the new palette and key styles in `index.css`, the favicon, and the "Visual design" part of `SPEC.md`.
+
+## Corrections, and backspace on a pending operator
+
+```text
+I tested both changes by hand and approve them, with two small corrections.
+
+## Part 1: corrections and commits
+
+1. Disabled keys: change the background to #E4D9CF and the text to #756A6D. Update the palette in SPEC.md. This belongs to the restyle commit.
+2. SPEC.md section 7: I was wrong to ask you to remove every mention of 0 − X. Add it back as a rejected alternative, in one sentence: it was implemented and tested, but "− 2 √" showed 1.414, which was confusing. This belongs to the "−" rule commit.
+
+Run the tests, lint and build. If they pass, make the three separate commits you suggested, in this order:
+1. Step 10, the first visual design
+2. The "−" rule
+3. The beige and pink restyle
+
+Show me the output of git log --oneline and git status. If anything fails, stop and tell me instead of continuing to part 2.
+
+## Part 2: two small improvements
+
+I found both while testing by hand. They go in a separate commit, after my review.
+
+1. Backspace removes a pending operator. "−" after an operator is a sign, so "×" cannot be replaced by "−" directly. When an operator is pending and no second number has been entered, ⌫ removes the operator and the first operand returns to the display.
+   - The returned number behaves like a result: a digit starts a new number, an operator continues from it, and it keeps its unrounded value.
+   - If the entry is only "-", the first ⌫ removes the sign and the next one removes the operator.
+   - ⌫ is enabled whenever there is an operator to remove. The physical Backspace key follows the same rule.
+   - Retry after a server failure must keep working as it does now.
+
+2. On the upper display line only, show a negative first operand in parentheses, such as "(-5) ×". The main line and the screen reader announcements do not change.
+
+Update the rules in SPEC.md section 6 and add these sequences, each with a reducer test and a component test:
+- 5 × ⌫ − 3 =          → 2
+- 5 + 3 ⌫ ⌫            → 5, with nothing pending
+- 5 × − ⌫ ⌫ − 3 =      → 2
+- 5 + ⌫ 7              → a new entry, 7
+- 2 + 3 × ⌫ × 4 =      → 20
+- 1 ÷ 3 × ⌫ × 3 =      → 1
+- − 5 ×                → the upper line shows (-5) ×
+
+Update the tests first and confirm that the new ones fail, then change the code. If a rule conflicts with the current state design, tell me before changing it. Run the tests, lint and build, and report the actual results.
+
+Then stop for my review. Do not commit part 2 and do not start Docker yet.
+```
+
+Produced: the three commits for step 10, the `−` rule and the restyle. Then backspace removes a pending operator, and the upper line shows negative operands in parentheses, with tests.
+
+## Backspace returns a typed first operand as it was typed
+
+```text
+One correction to the backspace rule, found by hand. After "9", ⌫ deletes the digit, but after "9 × ⌫" it is disabled. That is inconsistent.
+
+New rule: ⌫ undoes the last thing typed, and results cannot be edited. When ⌫ removes a pending operator:
+- If the first operand was typed, it returns exactly as it was typed and can still be edited.
+- If it was a result, including the intermediate result of a chain or of √, it returns as a result, as now.
+- If it was the initial 0, the calculator returns to its initial state.
+
+Store the minimum needed for this, such as the typed text next to the first operand. Chaining must keep using the unrounded value, and retry after a server failure must not change.
+
+Update the rules in SPEC.md section 6 and these sequences, each with a reducer test and a component test:
+- 9 × ⌫ ⌫          → 0
+- 1 2 + ⌫ ⌫        → 1
+- 5 + ⌫ 7          → 57 (replaces the row that expected 7)
+- 1 . 5 0 × ⌫      → 1.50
+- 2 + 3 × ⌫        → 5, and ⌫ is then disabled
+- × ⌫ − 5          → the entry -5, with no request
+
+The other backspace sequences must still pass. Update the tests first and confirm that the new ones fail, then change the reducer. Run the tests, lint and build, and report the actual results.
+
+If the previous backspace change is not committed yet, they can share one commit. Otherwise, make this a separate one. Stop for my review before committing.
+
+Keep this simple. If it needs more than one new field in the state, or special cases in several places, stop and tell me: I would rather go back to ⌫ only editing digits.
+
+After the tests pass, review calculatorReducer.ts as a strict reviewer would. Tell me about any duplicated conditions, unclear names or cases that could be merged, and suggest simplifications that do not change behaviour. Do not apply them until I approve. After this, the keypad behaviour is frozen.
+```
+
+Produced: backspace restores the typed first operand, with tests, and a review of the reducer with suggested simplifications.

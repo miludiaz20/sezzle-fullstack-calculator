@@ -13,7 +13,12 @@ export type Operand =
   | { kind: 'result'; value: number }
 
 export interface CalculatorState {
-  pending: { operation: BinaryOperation; firstOperand: number } | null
+  pending: {
+    operation: BinaryOperation
+    firstOperand: number
+    /** The first operand as it was typed, so backspace can return it. "" for a result. */
+    firstOperandText: string
+  } | null
   /** null means that a number is expected: after an operator or a calculation error. */
   current: Operand | null
   inFlight: {
@@ -63,8 +68,9 @@ export function isKeyEnabled(state: CalculatorState, key: KeyAction): boolean {
     case 'equals':
       return hasNumber && state.pending !== null
     case 'backspace':
-      // A result was not typed, so it cannot be edited digit by digit.
-      return state.current?.kind === 'entry'
+      // A result was not typed, so it cannot be edited digit by digit. Without a
+      // second number, there is a pending operator to remove.
+      return state.current ? state.current.kind === 'entry' : state.pending !== null
     case 'digit':
     case 'decimalPoint':
     case 'toggleSign':
@@ -112,10 +118,25 @@ function pressKey(state: CalculatorState, action: KeyAction): CalculatorState {
     case 'equals':
       return requestPending(state, 'equals')
     case 'backspace':
-      return withEntry(state, entryText(state.current).slice(0, -1))
+      return pressBackspace(state)
     case 'clear':
       return initialState
   }
+}
+
+function pressBackspace(state: CalculatorState): CalculatorState {
+  const { pending, current } = state
+  if (pending && !current) {
+    const { firstOperand, firstOperandText } = pending
+    return {
+      ...state,
+      pending: null,
+      current: firstOperandText
+        ? { kind: 'entry', text: firstOperandText }
+        : { kind: 'result', value: firstOperand },
+    }
+  }
+  return withEntry(state, entryText(current).slice(0, -1))
 }
 
 function pressToggleSign(state: CalculatorState): CalculatorState {
@@ -144,7 +165,15 @@ function pressOperator(state: CalculatorState, operation: BinaryOperation): Calc
   if (number !== null) {
     return pending
       ? requestPending(state, operation)
-      : { ...state, pending: { operation, firstOperand: number }, current: null }
+      : {
+          ...state,
+          pending: {
+            operation,
+            firstOperand: number,
+            firstOperandText: entryText(state.current),
+          },
+          current: null,
+        }
   }
   // Setting `current` to null also discards a sign without digits.
   return { ...state, pending: pending && { ...pending, operation }, current: null }
@@ -198,7 +227,7 @@ function applyResult(state: CalculatorState, result: number): CalculatorState {
       // An operator caused the request, so the result is its first operand.
       return {
         ...finished,
-        pending: { operation: trigger, firstOperand: result },
+        pending: { operation: trigger, firstOperand: result, firstOperandText: '' },
         current: null,
       }
   }
