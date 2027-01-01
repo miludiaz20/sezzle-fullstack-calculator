@@ -42,3 +42,11 @@ Step 1 looks good. First commit Step 1 with a clear commit message, then proceed
 ```
 
 Produced: the step 1 commit, the `httpapi` package with its tests, the server command, and the API section of the README.
+
+## Step 3: frontend project and result formatting
+
+```text
+Step 2 is reviewed and approved. I also ran the manual checks against the running server with curl (/health, a 200 calculation, a 422 division by zero, and a 400 missing operand) and everything worked as expected. Please commit Step 2 on feat/calculator-app with a clear commit message, then proceed with Step 3 (frontend project setup and result formatting) and stop for my review when it's done.
+```
+
+Produced: the step 2 commit, the React + TypeScript project with its test, lint and build commands, and `formatResult` with its tests.

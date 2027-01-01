@@ -10,6 +10,22 @@ go run ./cmd/server      # starts the API on http://localhost:8080
 go test ./... -cover     # runs the tests
 ```
 
+## Frontend
+
+Tested with Node 24. Run these from `frontend/`:
+
+```sh
+npm install              # installs the dependencies
+npm run dev              # starts the UI on http://localhost:5173
+npm test -- --run        # runs the tests once
+npm run lint
+npm run build
+```
+
+Start the backend too: the development server forwards `/api` to port 8080.
+
+If PowerShell says that running scripts is disabled, use `npm.cmd` instead of `npm`, or use Git Bash.
+
 ## API
 
 The examples use a POSIX shell. On Windows, run them in Git Bash.
