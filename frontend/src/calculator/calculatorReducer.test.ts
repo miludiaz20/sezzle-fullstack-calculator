@@ -4,9 +4,11 @@ import {
   calculatorReducer,
   initialState,
   isKeyEnabled,
+  SERVER_UNAVAILABLE_MESSAGE,
   type CalculatorState,
   type Digit,
   type KeyAction,
+  type ResponseAction,
 } from './calculatorReducer'
 
 const namedKeys: Record<string, KeyAction> = {
@@ -314,6 +316,87 @@ describe('keys that need operands', () => {
   })
 })
 
-it('ignores a result that nothing is waiting for', () => {
-  expect(calculatorReducer(afterResult, { type: 'calculationSucceeded', result: 9 })).toBe(afterResult)
+it.each<ResponseAction>([
+  { type: 'calculationSucceeded', result: 9 },
+  { type: 'calculationRejected', message: 'Cannot divide by zero.' },
+  { type: 'serverUnavailable' },
+])('ignores $type when nothing is waiting for a response', (response) => {
+  expect(calculatorReducer(afterResult, response)).toBe(afterResult)
+})
+
+describe('calculation errors', () => {
+  const message = 'Cannot divide by zero.'
+  const rejected = calculatorReducer(press('8 ÷ 0 ='), { type: 'calculationRejected', message })
+
+  it('shows the message and discards the operation', () => {
+    expect(rejected).toEqual({ ...initialState, errorMessage: message })
+  })
+
+  // SPEC.md section 6
+  it('starts a new entry with 8 ÷ 0 =, then 5', () => {
+    expect(press('5', rejected)).toEqual({ ...initialState, current: { kind: 'entry', text: '5' } })
+  })
+
+  it('starts a new entry with a decimal point', () => {
+    expect(press('.', rejected)).toEqual({ ...initialState, current: { kind: 'entry', text: '0.' } })
+  })
+
+  it('is cleared by C', () => {
+    expect(press('C', rejected)).toEqual(initialState)
+  })
+
+  it.each(['+', '√', '=', '±', '⌫'])('keeps the message when %s is pressed', (key) => {
+    expect(press(key, rejected)).toBe(rejected)
+  })
+
+  it('discards the pending operation when √ fails', () => {
+    const state = calculatorReducer(press('9 + 4 ± √'), { type: 'calculationRejected', message })
+    expect(state).toEqual({ ...initialState, errorMessage: message })
+  })
+
+  it('discards the operation when a chained operator fails', () => {
+    const state = calculatorReducer(press('8 ÷ 0 +'), { type: 'calculationRejected', message })
+    expect(state).toEqual({ ...initialState, errorMessage: message })
+  })
+})
+
+describe('server unavailable', () => {
+  function failAfter(keys: string): CalculatorState {
+    return calculatorReducer(press(keys), { type: 'serverUnavailable' })
+  }
+
+  it.each([
+    { entered: '2 + 3', key: '=' },
+    { entered: '2 + 3', key: '×' },
+    { entered: '9 + 1 6', key: '√' },
+  ])('keeps $entered and sends the same request when $key is pressed again', ({ entered, key }) => {
+    const firstAttempt = press(`${entered} ${key}`)
+    const failed = calculatorReducer(firstAttempt, { type: 'serverUnavailable' })
+    expect(firstAttempt.inFlight).not.toBeNull()
+    expect(failed).toEqual({ ...press(entered), errorMessage: SERVER_UNAVAILABLE_MESSAGE })
+
+    // Equal states also mean that the retry clears the message.
+    expect(press(key, failed)).toEqual(firstAttempt)
+  })
+
+  it('finishes the operation when the retry succeeds', () => {
+    const retried = press('=', failAfter('2 + 3 ='))
+    expect(calculatorReducer(retried, { type: 'calculationSucceeded', result: 5 })).toEqual({
+      ...initialState,
+      current: { kind: 'result', value: 5 },
+    })
+  })
+
+  it('can fail more than once', () => {
+    const failed = failAfter('2 + 3 =')
+    expect(calculatorReducer(press('=', failed), { type: 'serverUnavailable' })).toEqual(failed)
+  })
+
+  it('continues editing the kept number', () => {
+    expect(press('4', failAfter('2 + 3 ='))).toEqual(press('2 + 3 4'))
+  })
+
+  it('can be abandoned with C', () => {
+    expect(press('C', failAfter('2 + 3 ='))).toEqual(initialState)
+  })
 })

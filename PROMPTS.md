@@ -66,3 +66,11 @@ Step 4 looks good. Both behaviors are confirmed: 0 then ± showing -0 (turning i
 ```
 
 Produced: the step 4 commit, and operators, `√`, `% of`, `=` and chaining in the keypad reducer with their tests.
+
+## Step 6: reducer, errors and retry
+
+```text
+Step 5 looks good. Please commit Step 5 on feat/calculator-app with a clear commit message, then proceed with Step 6 (reducer: errors and retry, and updating SPEC.md with the √ error and 5xx decisions) and stop for my review.
+```
+
+Produced: the step 5 commit, error handling and retry in the keypad reducer with their tests, and two error rules in `SPEC.md`.

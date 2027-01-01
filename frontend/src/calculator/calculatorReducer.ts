@@ -2,6 +2,8 @@ import type { BinaryOperation, CalculationRequest } from '../api/calculate'
 
 const MAX_ENTRY_DIGITS = 15
 
+export const SERVER_UNAVAILABLE_MESSAGE = 'Cannot reach the server. Press the key again to retry.'
+
 /**
  * The number on the display. An entry is kept as text because a number cannot
  * represent what the user is still typing, such as "1." or "0.0".
@@ -34,7 +36,12 @@ export type KeyAction =
   | { type: 'backspace' }
   | { type: 'clear' }
 
-export type ResponseAction = { type: 'calculationSucceeded'; result: number }
+export type ResponseAction =
+  | { type: 'calculationSucceeded'; result: number }
+  /** The API answered that the calculation is not possible. */
+  | { type: 'calculationRejected'; message: string }
+  /** There was no usable answer, so the same request can be tried again. */
+  | { type: 'serverUnavailable' }
 
 export type CalculatorAction = KeyAction | ResponseAction
 
@@ -75,13 +82,25 @@ export function calculatorReducer(
   state: CalculatorState,
   action: CalculatorAction,
 ): CalculatorState {
-  if (action.type === 'calculationSucceeded') {
-    return applyResult(state, action.result)
+  switch (action.type) {
+    case 'calculationSucceeded':
+      return applyResult(state, action.result)
+    case 'calculationRejected':
+      return state.inFlight ? { ...initialState, errorMessage: action.message } : state
+    case 'serverUnavailable':
+      // `pending` and `current` have not changed since the key was pressed, so
+      // pressing it again builds the same request.
+      return state.inFlight
+        ? { ...state, inFlight: null, errorMessage: SERVER_UNAVAILABLE_MESSAGE }
+        : state
+    default:
+      return isKeyEnabled(state, action)
+        ? pressKey({ ...state, errorMessage: null }, action)
+        : state
   }
-  if (!isKeyEnabled(state, action)) {
-    return state
-  }
+}
 
+function pressKey(state: CalculatorState, action: KeyAction): CalculatorState {
   switch (action.type) {
     case 'digit':
       return withEntry(state, appendDigit(entryText(state.current), action.digit))

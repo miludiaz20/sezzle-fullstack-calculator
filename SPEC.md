@@ -148,8 +148,10 @@ Each row must have a frontend test.
 
 ### Errors
 
-- Calculation errors from the API are shown using their `message`. The user continues with `C` or by typing a new number.
+- Calculation errors from the API (any `4xx`) are shown using their `message`. The user continues with `C` or by typing a new number.
+- A calculation error discards everything, including an operation that was waiting. For example, when `√` fails in `9 + 4 ± √`, the `9 +` is discarded too.
 - If the server cannot be reached, a general message is shown and the operation is kept, so the same key can be pressed again.
+- Any `5xx` or unreadable response counts as "the server cannot be reached". The calculation itself may be valid, so it is worth retrying.
 
 ### Validation
 
