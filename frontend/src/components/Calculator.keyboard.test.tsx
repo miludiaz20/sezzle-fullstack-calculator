@@ -82,12 +82,12 @@ describe('physical keyboard', () => {
 })
 
 describe('the physical - follows the same rules as the − button', () => {
-  it('subtracts from the initial 0 and from a result', async () => {
-    respondWith(-5, -6)
-    await type('- 5 {Enter} - 1 {Enter}')
+  it('is a sign at the start and subtracts from a result', async () => {
+    respondWith(3, 2)
+    await type('- 5 + 8 {Enter} - 1 {Enter}')
     expect(sentRequests()).toEqual([
-      { operation: 'subtract', a: 0, b: 5 },
-      { operation: 'subtract', a: -5, b: 1 },
+      { operation: 'add', a: -5, b: 8 },
+      { operation: 'subtract', a: 3, b: 1 },
     ])
   })
 
@@ -190,7 +190,7 @@ describe('focus and shortcuts', () => {
       const event = createEvent.keyDown(window, { key: '-', ...modifier })
       fireEvent(window, event)
       expect(event.defaultPrevented).toBe(false)
-      expect(display().queryByText('0 −')).not.toBeInTheDocument()
+      expect(display().getByText('0')).toBeInTheDocument()
     },
   )
 

@@ -126,10 +126,7 @@ describe('key sequences from SPEC.md section 6', () => {
     },
     {
       keys: '− 5 + 8 =',
-      exchanges: [
-        { request: { operation: 'subtract', a: 0, b: 5 }, result: -5 },
-        { request: { operation: 'add', a: -5, b: 8 }, result: 3 },
-      ],
+      exchanges: [{ request: { operation: 'add', a: -5, b: 8 }, result: 3 }],
       shown: '3',
     },
     {
@@ -170,10 +167,19 @@ describe('key sequences from SPEC.md section 6', () => {
       exchanges: [{ request: { operation: 'add', a: 5, b: 3 }, result: 8 }],
       shown: '8',
     },
+    { keys: '0 − 5', exchanges: [], shown: '-5' },
     {
-      keys: '− 9 √ =',
+      keys: '5 × 0 − 3 =',
       exchanges: [
-        { request: { operation: 'sqrt', a: 9 }, result: 3 },
+        { request: { operation: 'multiply', a: 5, b: 0 }, result: 0 },
+        { request: { operation: 'subtract', a: 0, b: 3 }, result: -3 },
+      ],
+      shown: '-3',
+    },
+    {
+      keys: '5 − 5 = − 3 =',
+      exchanges: [
+        { request: { operation: 'subtract', a: 5, b: 5 }, result: 0 },
         { request: { operation: 'subtract', a: 0, b: 3 }, result: -3 },
       ],
       shown: '-3',
@@ -223,6 +229,16 @@ describe('key sequences from SPEC.md section 6', () => {
     expect(display().queryByText('Cannot divide by zero.')).not.toBeInTheDocument()
     expect(display().getByText('-5')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it('− 9 √ shows the error for a negative square root', async () => {
+    const message = 'Cannot take the square root of a negative number.'
+    const error = { code: 'NEGATIVE_SQUARE_ROOT', message }
+    fetchMock.mockResolvedValueOnce(Response.json({ error }, { status: 422 }))
+
+    await press('− 9 √')
+    expect(sentRequests()).toEqual([{ operation: 'sqrt', a: -9 }])
+    expect(display().getByText(message)).toBeInTheDocument()
   })
 
   it('5 × − = keeps = disabled and sends no request', async () => {

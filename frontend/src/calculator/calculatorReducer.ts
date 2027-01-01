@@ -57,8 +57,8 @@ export function isKeyEnabled(state: CalculatorState, key: KeyAction): boolean {
     case 'squareRoot':
       return hasNumber
     case 'operator':
-      // Without a number, "−" starts a negative one and the other operators
-      // replace the pending operator.
+      // "−" always does something: it subtracts or starts a negative number. Without
+      // a number, the other operators replace the pending one.
       return key.operation === 'subtract' || hasNumber || state.pending !== null
     case 'equals':
       return hasNumber && state.pending !== null
@@ -135,14 +135,16 @@ function pressToggleSign(state: CalculatorState): CalculatorState {
 function pressOperator(state: CalculatorState, operation: BinaryOperation): CalculatorState {
   const { pending } = state
   const number = numberOf(state.current)
+  // A 0 that is not a result and has nothing pending is the start of a number.
+  const isStart = !pending && entryText(state.current) === '0'
+  if (operation === 'subtract' && (number === null || isStart)) {
+    // A number is expected, so "−" is its sign and not an operator.
+    return withEntry(state, '-')
+  }
   if (number !== null) {
     return pending
       ? requestPending(state, operation)
       : { ...state, pending: { operation, firstOperand: number }, current: null }
-  }
-  if (operation === 'subtract') {
-    // A number is expected, so "−" is its sign and not an operator.
-    return withEntry(state, '-')
   }
   // Setting `current` to null also discards a sign without digits.
   return { ...state, pending: pending && { ...pending, operation }, current: null }

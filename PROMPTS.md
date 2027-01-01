@@ -224,3 +224,27 @@ As for the rest,approved. Commit step 9, then start step 10. Showing an error mu
 ```
 
 Produced: the documented `^` limitation, the step 9 commit, and the visual design in `index.css`.
+
+## Leading minus: a sign instead of a subtraction
+
+```text
+While testing by hand, I found that one of our negative number rules is confusing. "− 2 √" shows 1.414, because a leading "−" means 0 − 2 and √ applies only to the 2. This is what the spec says, but users see a negative number and expect its square root to fail.
+
+New rule: when no operation is pending and the display shows 0 that is not a result, "−" starts a negative entry, exactly like "±". It no longer means 0 − X. Everything else stays the same:
+- The other operators and √ are still enabled at the start.
+- After any other number, or after a result (including 0), "−" subtracts.
+- With a pending operation and a typed 0, "−" still subtracts.
+
+Update these sequences in SPEC.md section 6, each with a reducer test and a component test:
+- − 5 + 8 =        → 3, now with a single request: add, a = -5, b = 8
+- − 9 √            → the NEGATIVE_SQUARE_ROOT message (replaces − 9 √ = → -3)
+- 0 − 5            → -5
+- 5 × 0 − 3 =      → -3, not -15
+- 5 − 5 = − 3 =    → -3
+
+Also remove every mention of 0 − X, its extra API call, and the difference between "− 9 √" and "± 9 √" from SPEC.md and README.md, and update the reasons in section 7. Do not edit earlier prompts in PROMPTS.md.
+
+Update the tests first and confirm that they fail, then change the reducer. If a rule conflicts with the current state design, tell me before changing it. Run the tests, lint and build, report the actual results, and stop for my review. This will be its own commit.
+```
+
+Produced: `−` at the start is the sign of the number, in `SPEC.md`, the README, the reducer and the tests.

@@ -104,6 +104,7 @@ describe('number entry', () => {
     { name: '± on 0.0 changes the sign, as in any other number', keys: '0 . 0 ±', text: '-0.0' },
     // SPEC.md section 6
     { name: '± twice goes back to 0', keys: '± ± 5', text: '5' },
+    { name: '− on a typed 0 starts a negative entry', keys: '0 − 5', text: '-5' },
     { name: 'backspace removes the last digit', keys: '1 2 ⌫', text: '1' },
     { name: 'backspace removes the decimal point', keys: '1 . ⌫ 2', text: '12' },
     { name: 'backspace on the last digit goes back to 0', keys: '5 ⌫', text: '0' },
@@ -273,10 +274,7 @@ describe('key sequences', () => {
     },
     {
       keys: '− 5 + 8 =',
-      exchanges: [
-        { request: { operation: 'subtract', a: 0, b: 5 }, result: -5 },
-        { request: { operation: 'add', a: -5, b: 8 }, result: 3 },
-      ],
+      exchanges: [{ request: { operation: 'add', a: -5, b: 8 }, result: 3 }],
       current: { kind: 'result', value: 3 },
     },
     {
@@ -318,9 +316,19 @@ describe('key sequences', () => {
       current: { kind: 'result', value: 8 },
     },
     {
-      keys: '− 9 √ =',
+      // With a pending operation, the 0 is an operand and − subtracts from it.
+      keys: '5 × 0 − 3 =',
       exchanges: [
-        { request: { operation: 'sqrt', a: 9 }, result: 3 },
+        { request: { operation: 'multiply', a: 5, b: 0 }, result: 0 },
+        { request: { operation: 'subtract', a: 0, b: 3 }, result: -3 },
+      ],
+      current: { kind: 'result', value: -3 },
+    },
+    {
+      // A result of 0 is a number the user can continue from.
+      keys: '5 − 5 = − 3 =',
+      exchanges: [
+        { request: { operation: 'subtract', a: 5, b: 5 }, result: 0 },
         { request: { operation: 'subtract', a: 0, b: 3 }, result: -3 },
       ],
       current: { kind: 'result', value: -3 },
@@ -413,6 +421,7 @@ describe('while the entry is only the sign', () => {
 
   it('is the same after ± as after −', () => {
     expect(press('5 × ±')).toEqual(onlySign)
+    expect(press('−')).toEqual(press('±'))
   })
 
   it('is discarded when another operator replaces the pending one', () => {
@@ -495,6 +504,16 @@ describe('calculation errors', () => {
 
   it.each(['+', '√', '=', '⌫'])('keeps the message when %s is pressed', (key) => {
     expect(press(key, rejected)).toBe(rejected)
+  })
+
+  // SPEC.md section 6
+  it('sends the negative number in − 9 √, so the API can reject it', () => {
+    const state = press('− 9 √')
+    expect(state.inFlight?.request).toEqual({ operation: 'sqrt', a: -9 })
+    expect(calculatorReducer(state, { type: 'calculationRejected', message })).toEqual({
+      ...numberExpected,
+      errorMessage: message,
+    })
   })
 
   it('discards the pending operation when √ fails', () => {
