@@ -1,0 +1,53 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  max-width: 22rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.display {
+  text-align: right;
+}
+
+/* Fixed heights, so the keypad does not move when a line is empty. */
+.display-pending,
+.display-error {
+  min-height: 1.5rem;
+  margin: 0;
+  line-height: 1.5rem;
+}
+
+.display-current {
+  margin: 0;
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+.key {
+  min-height: 3rem;
+  font: inherit;
+}
+
+.key-wide {
+  grid-column: span 2;
+}
+
+.key[aria-disabled='true'] {
+  opacity: 0.4;
+}

@@ -82,3 +82,11 @@ Step 6 looks good, including the message "Cannot reach the server. Press the key
 ```
 
 Produced: the step 6 commit, the `calculate` API client and the `useCalculator` hook with their tests, and the timeout rule in `SPEC.md`.
+
+## Step 8: keypad and display
+
+```text
+Step 7 looks good. Please commit Step 7 on feat/calculator-app with a clear commit message, then proceed with Step 8 (UI: display and keypad wired to useCalculator) and stop for my review.
+```
+
+Produced: the step 7 commit, and the display and keypad components with a basic layout and tests for every key sequence in `SPEC.md` section 6.
