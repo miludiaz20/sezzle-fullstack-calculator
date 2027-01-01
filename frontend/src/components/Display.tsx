@@ -14,7 +14,11 @@ export function Display({ state }: DisplayProps) {
         {pending && `${formatResult(pending.firstOperand)} ${operatorSymbols[pending.operation]}`}
       </p>
       <p className="display-current">{formatOperand(current)}</p>
-      <p className="display-error">{errorMessage}</p>
+      {/* Always rendered, because screen readers only announce changes inside an
+          alert that is already on the page. */}
+      <p className="display-error" role="alert">
+        {errorMessage}
+      </p>
     </div>
   )
 }

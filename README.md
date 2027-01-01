@@ -26,6 +26,14 @@ Start the backend too: the development server forwards `/api` to port 8080.
 
 If PowerShell says that running scripts is disabled, use `npm.cmd` instead of `npm`, or use Git Bash.
 
+## Keyboard
+
+Digits, `.` or `,`, `+ - * / ^`, Enter or `=` for `=`, Escape for `C`, and Backspace. Space activates the focused button.
+
+Holding a key repeats it only for digits and Backspace.
+
+**Known limitation:** On some keyboard layouts, such as Spanish, the browser may not report `^` as a normal key. Use the `xʸ` button instead.
+
 ## API
 
 The examples use a POSIX shell. On Windows, run them in Git Bash.

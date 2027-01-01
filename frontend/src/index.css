@@ -51,3 +51,13 @@ main {
 .key[aria-disabled='true'] {
   opacity: 0.4;
 }
+
+/* Hidden on the screen, but still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

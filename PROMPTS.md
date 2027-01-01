@@ -195,3 +195,23 @@ Then stop for my review. Once I approve, I want two commits: step 8 as I reviewe
 ```
 
 Produced: `±` also works before the number, in `SPEC.md`, the reducer, the tests and the README.
+
+## Step 9: physical keyboard and announcements
+
+```text
+Approved. I accept the three behaviours as they are. Make the two commits, then start step 9. The physical "-" key must follow the same rules as the "−" key on the keypad. Stop for my review at the end of step 9.
+```
+
+Produced: the step 8 and 8b commits, physical keyboard support, and screen reader announcements for results and errors, with their tests.
+
+### Step 9: held keys and the = key
+
+```text
+Yes to both:
+1. Ignore repeated keydown events for every key except digits and Backspace. A repeated Enter must still call preventDefault, so that holding it never clicks the focused button.
+2. The physical "=" key works like Enter.
+
+Add tests for both, including holding "-" after a number and holding Enter with a button focused. Update the keyboard rules in SPEC.md and README.md. Run the tests, lint and build, report the actual results, and stop for my review. Do not start step 10 yet.
+```
+
+Produced: held keys repeat only for digits and Backspace, and the physical `=` key works like Enter, with tests.

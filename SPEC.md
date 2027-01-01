@@ -196,9 +196,11 @@ The keypad prevents invalid input instead of reporting it afterwards: it cannot 
 ### Display, keyboard and accessibility
 
 - Results are displayed with up to 15 significant digits.
-- The physical keyboard works: digits, `+ - * / ^`, Enter for `=`, Escape for `C`, and Backspace. Both `.` and `,` enter a decimal point.
-- Enter always means `=`, even when a button has focus. Space activates the focused button.
-- The layout works from 320 px wide. Every key has an accessible name, and results and errors are announced to screen readers.
+- The physical keyboard works: digits, `+ - * / ^`, Enter or `=` for `=`, Escape for `C`, and Backspace. Both `.` and `,` enter a decimal point. Each key follows the same rules as its keypad button, so `-` is also the sign when a number is expected.
+- Holding a key repeats it only for digits and Backspace. Otherwise, holding `-` after a number would subtract and then start a negative number.
+- Known limitation: on some keyboard layouts, such as Spanish, the browser may not report `^` as a normal key. Use the `xʸ` button instead.
+- Enter always means `=`, even when a button has focus or the key is held. Space activates the focused button.
+- The layout works from 320 px wide. Every key has an accessible name, and results (including the intermediate ones of a chain) and errors are announced to screen readers. Typed digits are not.
 
 ### Visual design
 - English UI, single light theme, centered card layout with subtle shadow/border on a neutral background.
