@@ -34,3 +34,11 @@ After I approve the plan, implement only step 1 and stop for my review.
 ```
 
 Produced: a spec review, an 11-step plan, and the Go `calculator` package with its tests.
+
+## Step 2: HTTP layer and server
+
+```text
+Step 1 looks good. First commit Step 1 with a clear commit message, then proceed with Step 2 (HTTP layer and server), and stop for my review when it's done.
+```
+
+Produced: the step 1 commit, the `httpapi` package with its tests, the server command, and the API section of the README.
