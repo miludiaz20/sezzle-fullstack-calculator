@@ -48,3 +48,15 @@ curl -X POST http://localhost:8080/api/v1/calculate -d '{"operation":"divide","a
 ```
 
 Operations: `add`, `subtract`, `multiply`, `divide`, `power`, `sqrt` (only `a`) and `percentage` (`a`% of `b`). [SPEC.md](SPEC.md) section 4 lists every error code.
+
+## Design decisions
+
+[SPEC.md](SPEC.md) section 7 lists every decision with the alternatives considered.
+
+### Negative numbers
+
+Testing the keypad by hand showed two problems. `−` was disabled until a number was entered, so a negative number could not be typed in the natural order. And `5 × − 3 =` silently gave 2, because `−` replaced `×`.
+
+The rule is now: if there is a number on the display, `−` subtracts. If a number is expected, `−` is its sign. So `5 × − 3 =` gives -15 and `5 − − 3 =` gives 8. At the start the display holds a real `0`, so `− 5` means 0 − 5.
+
+`±` remains because it corrects the sign of a number that is already typed, without deleting it. It can also be pressed before the number, for users who expect that order.

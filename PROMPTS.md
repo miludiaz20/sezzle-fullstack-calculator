@@ -90,3 +90,108 @@ Step 7 looks good. Please commit Step 7 on feat/calculator-app with a clear comm
 ```
 
 Produced: the step 7 commit, and the display and keypad components with a basic layout and tests for every key sequence in `SPEC.md` section 6.
+
+## Step 8b: negative numbers
+
+```text
+This is step 8b, a design change to make before step 9. Read the current reducer and keypad first, and tell me briefly what has to change.
+
+## Context
+
+While testing step 8 by hand, I found two problems with negative numbers:
+- I naturally typed "−" before the number, but "−" was disabled until a number was entered, and "±" only worked after it.
+- "5 × − 3 =" silently became 5 − 3 = 2, because "−" replaced "×". The correct result is -15.
+
+I compared four designs:
+
+| Design | Decision | Reason |
+|---|---|---|
+| "±" only, also enabled before the number | Rejected | Users who type "−" first still fail, and 5 × − 3 still gives 2 |
+| Contextual "−", without "±" | Rejected | Correct, but the sign of a typed number cannot be corrected without deleting it |
+| "±" kept, and a leading "−" means 0 − X | Rejected on its own | Works at the start, but 5 × − 3 and 5 − − 3 still give wrong results |
+| The last two combined | Chosen | Correct in every position, no blocked operators at the start, and "±" remains for corrections |
+
+Accepted costs: starting with a negative number makes one extra API call (0 − X), and "−" behaves differently from the other operators straight after an operator.
+
+## Rules
+
+Main rule: if there is a number on the display, "−" subtracts. If a number is expected, "−" is its sign.
+
+1. The initial 0 is a real operand. At the start and after C, every operator and √ are enabled, so "− 5" means 0 − 5.
+2. After a number or a result, "−" is subtraction.
+3. Straight after any operator, including + and −, "−" starts a negative second operand and the display shows "−". After a calculation error, it starts a new negative entry, while the other operators stay disabled.
+4. "±" changes the sign of the number or result on the display. It has no effect on 0. It is disabled straight after an operator and while the entry is only "−".
+5. Any operator other than "−" pressed straight after an operator replaces it, as now.
+
+While the entry is only "−":
+- "=" and "√" are disabled and no request is sent.
+- A digit or the decimal point continues the entry. Backspace removes the sign.
+- Pressing "−" again does nothing.
+- If an operation is pending, any other operator replaces it and discards the sign.
+
+Retry after a server failure must keep working exactly as it does now. The backend does not change.
+
+## Layout
+
+4 columns, 6 rows. C and ⌫ are two columns wide.
+
+   C  C  ⌫  ⌫
+   √  xʸ % of ÷
+   7  8  9  ×
+   4  5  6  −
+   1  2  3  +
+   ±  0  .  =
+
+## Required sequences
+
+Add these to SPEC.md section 6. Each needs a reducer test and a component test. Keep the existing "5 ± × 2 =" row.
+
+- − 5 + 8 =        → 3, sending 0 − 5 and then -5 + 8
+- × 5 =            → 0
+- 5 × − 3 =        → -15
+- 5 × 3 ± =        → -15
+- 5 − − 3 =        → 8, sending subtract with b = -3
+- 5 + − 3 =        → 2
+- 2 + 3 = − 1 =    → 4
+- 5 × − + 3 =      → 8
+- − 9 √ =          → -3, because √ applies only to the 9
+- 5 × − =          → "=" is disabled and no request is sent
+- 8 ÷ 0 = − 5      → a new entry, -5
+
+## Order of work
+
+1. Update SPEC.md: the key rules and sequences in section 6, and a row in section 7 with the chosen design, the alternatives and the reasons above.
+2. Update the reducer tests and confirm that the new ones fail.
+3. Change the reducer and isKeyEnabled until they pass.
+4. Update the keypad layout and the component tests.
+5. Add a short "Negative numbers" entry to the design decisions in README.md: the problem I found by hand, the chosen rule, and why "±" remains.
+
+If a rule conflicts with the current reducer, tell me before changing the design. Run the tests, lint and build, report the actual results, and stop for my review.
+```
+
+Produced: the negative number rules in `SPEC.md`, the reducer and its tests, and a README entry about the decision.
+
+### Step 8b: correction to ±
+
+```text
+Good work. I confirm the three behaviours you listed. One correction before committing: my rule that "±" has no effect on 0 was a mistake. "± 5" now gives 5 with no warning, and some users press "±" before the number.
+
+New rule for "±":
+- If the display shows exactly 0, or a number is expected after an operator, "±" starts a negative entry, and the display shows "-".
+- If the entry is only "-", "±" removes the sign and returns to the previous state: 0, or waiting for a number.
+- With any other number or result, it changes the sign, as now.
+- After a calculation error, it starts a new negative entry, like "−".
+
+Add these sequences to SPEC.md section 6, each with a reducer test and a component test:
+- ± 5 × 2 =      → -10
+- 5 × ± 3 =      → -15
+- ± ± 5          → 5
+- 5 × ± ± 3 =    → 15
+- 8 ÷ 0 = ± 5    → a new entry, -5
+
+Update the "±" rules in SPEC.md and the README if they no longer match. Update the tests first, then the reducer. Run the tests, lint and build, and report the actual results.
+
+Then stop for my review. Once I approve, I want two commits: step 8 as I reviewed it, and then step 8b including this correction.
+```
+
+Produced: `±` also works before the number, in `SPEC.md`, the reducer, the tests and the README.

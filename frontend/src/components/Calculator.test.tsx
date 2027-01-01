@@ -124,6 +124,76 @@ describe('key sequences from SPEC.md section 6', () => {
       ],
       shown: '1',
     },
+    {
+      keys: '− 5 + 8 =',
+      exchanges: [
+        { request: { operation: 'subtract', a: 0, b: 5 }, result: -5 },
+        { request: { operation: 'add', a: -5, b: 8 }, result: 3 },
+      ],
+      shown: '3',
+    },
+    {
+      keys: '× 5 =',
+      exchanges: [{ request: { operation: 'multiply', a: 0, b: 5 }, result: 0 }],
+      shown: '0',
+    },
+    {
+      keys: '5 × − 3 =',
+      exchanges: [{ request: { operation: 'multiply', a: 5, b: -3 }, result: -15 }],
+      shown: '-15',
+    },
+    {
+      keys: '5 × 3 ± =',
+      exchanges: [{ request: { operation: 'multiply', a: 5, b: -3 }, result: -15 }],
+      shown: '-15',
+    },
+    {
+      keys: '5 − − 3 =',
+      exchanges: [{ request: { operation: 'subtract', a: 5, b: -3 }, result: 8 }],
+      shown: '8',
+    },
+    {
+      keys: '5 + − 3 =',
+      exchanges: [{ request: { operation: 'add', a: 5, b: -3 }, result: 2 }],
+      shown: '2',
+    },
+    {
+      keys: '2 + 3 = − 1 =',
+      exchanges: [
+        { request: { operation: 'add', a: 2, b: 3 }, result: 5 },
+        { request: { operation: 'subtract', a: 5, b: 1 }, result: 4 },
+      ],
+      shown: '4',
+    },
+    {
+      keys: '5 × − + 3 =',
+      exchanges: [{ request: { operation: 'add', a: 5, b: 3 }, result: 8 }],
+      shown: '8',
+    },
+    {
+      keys: '− 9 √ =',
+      exchanges: [
+        { request: { operation: 'sqrt', a: 9 }, result: 3 },
+        { request: { operation: 'subtract', a: 0, b: 3 }, result: -3 },
+      ],
+      shown: '-3',
+    },
+    {
+      keys: '± 5 × 2 =',
+      exchanges: [{ request: { operation: 'multiply', a: -5, b: 2 }, result: -10 }],
+      shown: '-10',
+    },
+    {
+      keys: '5 × ± 3 =',
+      exchanges: [{ request: { operation: 'multiply', a: 5, b: -3 }, result: -15 }],
+      shown: '-15',
+    },
+    { keys: '± ± 5', exchanges: [], shown: '5' },
+    {
+      keys: '5 × ± ± 3 =',
+      exchanges: [{ request: { operation: 'multiply', a: 5, b: 3 }, result: 15 }],
+      shown: '15',
+    },
   ]
 
   it.each(sequences)('$keys shows $shown', async ({ keys, exchanges, shown }) => {
@@ -143,6 +213,26 @@ describe('key sequences from SPEC.md section 6', () => {
     await press('5')
     expect(display().queryByText('Cannot divide by zero.')).not.toBeInTheDocument()
     expect(display().getByText('5')).toBeInTheDocument()
+  })
+
+  it.each(['− 5', '± 5'])('8 ÷ 0 =, then %s starts a new entry, -5', async (keys) => {
+    const error = { code: 'DIVISION_BY_ZERO', message: 'Cannot divide by zero.' }
+    fetchMock.mockResolvedValueOnce(Response.json({ error }, { status: 422 }))
+
+    await press(`8 ÷ 0 = ${keys}`)
+    expect(display().queryByText('Cannot divide by zero.')).not.toBeInTheDocument()
+    expect(display().getByText('-5')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it('5 × − = keeps = disabled and sends no request', async () => {
+    await press('5 × −')
+    expect(keyButton('=')).toHaveAttribute('aria-disabled', 'true')
+
+    await press('=')
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(display().getByText('5 ×')).toBeInTheDocument()
+    expect(display().getByText('-')).toBeInTheDocument()
   })
 })
 
@@ -197,8 +287,27 @@ describe('keys', () => {
     names.forEach((name) => expect(screen.getByRole('button', { name })).toBeInTheDocument())
   })
 
+  it('are in the order of the layout, four columns per row', () => {
+    // C and ⌫ are two columns wide, so the first row has only two keys.
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      ...['C', '⌫'],
+      ...['√', 'xʸ', '% of', '÷'],
+      ...['7', '8', '9', '×'],
+      ...['4', '5', '6', '−'],
+      ...['1', '2', '3', '+'],
+      ...['±', '0', '.', '='],
+    ])
+    expect(keyButton('C')).toHaveClass('key-wide')
+    expect(keyButton('⌫')).toHaveClass('key-wide')
+  })
+
+  it('enables √ and every operator at the start', () => {
+    for (const key of ['√', '+', '−', '×', '÷', 'xʸ', '%of']) {
+      expect(keyButton(key)).toHaveAttribute('aria-disabled', 'false')
+    }
+  })
+
   it('shows = and √ as disabled until their operands are present', async () => {
-    expect(keyButton('√')).toHaveAttribute('aria-disabled', 'true')
     await press('2')
     expect(keyButton('√')).toHaveAttribute('aria-disabled', 'false')
     expect(keyButton('=')).toHaveAttribute('aria-disabled', 'true')

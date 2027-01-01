@@ -118,15 +118,34 @@ Operations run immediately, from left to right, without precedence. This is how 
 
 ### Key rules
 
-- Pressing a second operator straight after the first replaces it.
-- `√` applies at once to the number on the display, and leaves any pending operation waiting. It is disabled when no number has been entered.
+- The initial `0` is a real operand. At the start and after `C`, every operator and `√` are enabled. Deleting the last digit of a number goes back to this `0`, unless an operation is pending.
+- Pressing a second operator straight after the first replaces it. `−` is the exception (see "Negative numbers").
+- `√` applies at once to the number on the display, and leaves any pending operation waiting. It is disabled when there is no number on the display.
 - `% of` is an operator like the others: `15`, `% of`, `200`, `=`.
-- `±` changes the sign of the number on the display. This is input editing, not a calculation.
+- `±` changes the sign of the number or result on the display. This is input editing, not a calculation. When the display shows exactly 0, or a number is expected, it starts a negative entry instead.
 - `=` is disabled until both operands are present. Pressing it again after a result does nothing.
 - After a result, a digit starts a new number and an operator continues from the result.
 - An entry has at most 15 digits and one decimal point. A second point is ignored.
 - All keys are disabled while a request is in progress, so requests cannot overlap.
 - `C` clears everything.
+
+### Negative numbers
+
+If there is a number on the display, `−` subtracts. If a number is expected, `−` is its sign.
+
+- At the start the display holds a real `0`, so `− 5` means 0 − 5.
+- After a number or a result, `−` is subtraction.
+- Straight after any operator, including `+` and `−`, `−` starts a negative second operand and the display shows the sign.
+- After a calculation error, `−` starts a new negative entry. The other operators stay disabled.
+- `±` can also be pressed before the number: when the display shows exactly 0, after an operator and after a calculation error, it starts a negative entry. At the start this is the entry -5 and not 0 − 5, so `± 5` makes no API call.
+
+While the entry is only the sign, it is not a number yet:
+
+- `=` and `√` are disabled, and no request is sent.
+- A digit or the decimal point continues the entry.
+- Backspace or `±` removes the sign. The display goes back to 0, or to waiting for a number if an operation is pending.
+- Pressing `−` again does nothing.
+- If an operation is pending, any other operator replaces it and discards the sign.
 
 ### Required key sequences
 
@@ -145,10 +164,26 @@ Each row must have a frontend test.
 | `1 . 5 . 2` | 1.52 |
 | `1 ÷ 3 × 3 =` | 1, because the unrounded result is used |
 | `8 ÷ 0 =`, then `5` | The error message, then a new entry, 5 |
+| `− 5 + 8 =` | 3, sending 0 − 5 and then -5 + 8 |
+| `× 5 =` | 0 |
+| `5 × − 3 =` | -15 |
+| `5 × 3 ± =` | -15 |
+| `5 − − 3 =` | 8, sending `subtract` with `b` = -3 |
+| `5 + − 3 =` | 2 |
+| `2 + 3 = − 1 =` | 4 |
+| `5 × − + 3 =` | 8 |
+| `− 9 √ =` | -3, because `√` applies only to the 9 |
+| `5 × − =` | `=` is disabled and no request is sent |
+| `8 ÷ 0 =`, then `− 5` | A new entry, -5 |
+| `± 5 × 2 =` | -10 |
+| `5 × ± 3 =` | -15 |
+| `± ± 5` | 5 |
+| `5 × ± ± 3 =` | 15 |
+| `8 ÷ 0 =`, then `± 5` | A new entry, -5 |
 
 ### Errors
 
-- Calculation errors from the API (any `4xx`) are shown using their `message`. The user continues with `C` or by typing a new number.
+- Calculation errors from the API (any `4xx`) are shown using their `message`. The user continues with `C` or by typing a new number, which can start with `−` or `±`.
 - A calculation error discards everything, including an operation that was waiting. For example, when `√` fails in `9 + 4 ± √`, the `9 +` is discarded too.
 - If the server cannot be reached, a general message is shown and the operation is kept, so the same key can be pressed again.
 - Any `5xx` or unreadable response counts as "the server cannot be reached". The calculation itself may be valid, so it is worth retrying.
@@ -183,6 +218,7 @@ The keypad prevents invalid input instead of reporting it afterwards: it cannot 
 | `float64` | Decimal library | Enough for a general calculator, and it supports roots and fractional powers directly. A system handling money would need decimals or integer cents |
 | API returns the unrounded result, UI formats it | Round in the backend | Rounding is a display concern. The API can return `0.30000000000000004` for 0.1 + 0.2, and the UI shows `0.3`. Tiny leftovers can still appear in chains such as 0.1 + 0.2 - 0.3 |
 | Keypad with left-to-right chaining | Form with two fields; keypad with precedence | A keypad is what users expect from a calculator. Left-to-right chaining needs no expression parser and keeps one operation per request |
+| `−` is the sign when a number is expected, and `±` is kept | `±` only, also enabled before the number; contextual `−` without `±`; `±` with a leading `−` that means 0 − X | With `±` only, users who type `−` first still fail, and `5 × − 3` still gives 2. Without `±`, the sign of a typed number cannot be corrected without deleting it. A leading `−` alone works at the start, but `5 × − 3` and `5 − − 3` still give wrong results. The chosen design is correct in every position. Accepted costs: starting with a negative number makes one extra API call (0 − X), and `−` behaves differently from the other operators straight after an operator |
 | `useReducer` with a pure reducer | Redux, React Query, several `useState` | The keypad rules are state transitions. A pure function can be tested without rendering anything |
 | Go serves the built frontend in Docker | Two containers with Nginx | One image and one origin, so no CORS configuration. In development the Vite proxy does the same job |
 
