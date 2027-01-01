@@ -1,18 +1,28 @@
 :root {
   color-scheme: light;
 
-  --background: #eceef2;
-  --card: #ffffff;
-  --display: #f5f6f9;
-  --border: #d9dde5;
-  --text: #1f2430;
-  --text-muted: #565e6c;
-  --text-disabled: #a3a9b4;
-  --secondary: #e4e7ed;
-  --accent: #2447a8;
-  --accent-soft: #e3eafb;
-  --primary: #2b50c8;
-  --error: #a13636;
+  --page: #e3ded3;
+  --card: #f5ede4;
+  --display: #fbf9f5;
+  --text: #2b2024;
+  --text-pending: #6b5d62;
+  --text-error: #b00020;
+
+  --digit: #ffffff;
+  --digit-hover: #f8f2eb;
+  --edit: #ebd3d8;
+  --edit-hover: #e1c3ca;
+  --function: #f2a9bc;
+  --function-hover: #ec94ab;
+  --operator: #d81b5b;
+  --operator-hover: #be144d;
+  --operator-text: #ffffff;
+  --equals: #ffb020;
+  --equals-hover: #f59f00;
+  --disabled: #e4d9cf;
+  --disabled-text: #756a6d;
+
+  --shadow-color: rgb(94 56 44 / 20%);
 }
 
 *,
@@ -23,7 +33,7 @@
 
 body {
   margin: 0;
-  background: var(--background);
+  background: var(--page);
   color: var(--text);
   font-family: system-ui, sans-serif;
 }
@@ -39,7 +49,6 @@ main {
 
 h1 {
   margin: 0 0 0.75rem;
-  color: var(--text-muted);
   font-size: 1rem;
   font-weight: 600;
 }
@@ -48,10 +57,9 @@ h1 {
   width: 100%;
   max-width: 22rem;
   padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: 1rem;
+  border-radius: 1.25rem;
   background: var(--card);
-  box-shadow: 0 0.5rem 1.5rem rgb(31 36 48 / 8%);
+  box-shadow: 0 0.5rem 1.5rem var(--shadow-color);
 }
 
 /*
@@ -63,8 +71,9 @@ h1 {
   container-type: inline-size;
   margin-bottom: 1rem;
   padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
+  border-radius: 12px;
   background: var(--display);
+  box-shadow: inset 0 1px 4px var(--shadow-color);
   text-align: right;
 }
 
@@ -83,7 +92,7 @@ h1 {
 .display-pending {
   --largest-font: 1rem;
   height: 1.5rem;
-  color: var(--text-muted);
+  color: var(--text-pending);
   line-height: 1.5rem;
 }
 
@@ -97,7 +106,7 @@ h1 {
 /* Two lines are always reserved. The cqi limit makes every message fit in them. */
 .display-error {
   height: 2.8em;
-  color: var(--error);
+  color: var(--text-error);
   font-size: min(0.875rem, 5.8cqi);
   line-height: 1.4;
 }
@@ -108,65 +117,95 @@ h1 {
   gap: 0.5rem;
 }
 
+/* Each colour group below only sets these custom properties. */
 .key {
+  --key-background: var(--digit);
+  --key-hover: var(--digit-hover);
+  --key-text: var(--text);
+
   min-height: 3.25rem;
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: var(--card);
-  color: var(--text);
+  /* Not visible here, but drawn by the high contrast modes that remove colours. */
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background-color: var(--key-background);
+  box-shadow: 0 2px 5px var(--shadow-color);
+  color: var(--key-text);
   font: inherit;
-  font-size: 1.125rem;
+  font-size: 1.25rem;
+  line-height: 1;
   cursor: pointer;
+  transition:
+    background-color 100ms,
+    color 100ms,
+    box-shadow 100ms,
+    transform 100ms;
 }
 
 .key-wide {
   grid-column: span 2;
 }
 
-.key-clear,
-.key-backspace {
-  background: var(--secondary);
+.key-edit {
+  --key-background: var(--edit);
+  --key-hover: var(--edit-hover);
 }
 
-.key-operator,
-.key-squareRoot {
-  border-color: transparent;
-  background: var(--accent-soft);
-  color: var(--accent);
+.key-function {
+  --key-background: var(--function);
+  --key-hover: var(--function-hover);
+}
+
+.key-operator {
+  --key-background: var(--operator);
+  --key-hover: var(--operator-hover);
+  --key-text: var(--operator-text);
 }
 
 .key-equals {
-  border-color: transparent;
-  background: var(--primary);
-  color: #ffffff;
+  --key-background: var(--equals);
+  --key-hover: var(--equals-hover);
 }
 
-.key:hover {
-  filter: brightness(0.96);
+/* The symbols are smaller than digits at the same font size. */
+.key-operator,
+.key-equals {
+  font-size: 1.75rem;
+}
+
+/* Only with a mouse: a touch screen would keep the last key highlighted. */
+@media (hover: hover) {
+  .key:hover {
+    background-color: var(--key-hover);
+  }
 }
 
 .key:active {
-  filter: brightness(0.9);
+  box-shadow: 0 1px 2px var(--shadow-color);
+  transform: translateY(1px);
 }
 
 .key:focus-visible {
-  outline: 3px solid var(--primary);
+  outline: 3px solid var(--text);
   outline-offset: 2px;
 }
 
 .key[aria-disabled='true'] {
-  border-color: var(--border);
-  background: var(--display);
-  color: var(--text-disabled);
-  filter: none;
+  background-color: var(--disabled);
+  box-shadow: none;
+  color: var(--disabled-text);
   cursor: not-allowed;
+  transform: none;
   /* Every request disables all the keys. The delay avoids a flash when the
-     answer is fast. */
-  transition:
-    background-color 0s 150ms,
-    border-color 0s 150ms,
-    color 0s 150ms;
+     answer is fast. The transform is not delayed, so no key stays pressed. */
+  transition-delay: 150ms, 150ms, 150ms, 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key {
+    /* Not "transition: none", which would also remove the delay above. */
+    transition-duration: 0s;
+  }
 }
 
 /* Hidden on the screen, but still read by screen readers. */

@@ -248,3 +248,39 @@ Update the tests first and confirm that they fail, then change the reducer. If a
 ```
 
 Produced: `−` at the start is the sign of the number, in `SPEC.md`, the README, the reducer and the tests.
+
+## Visual redesign: beige and pink palette
+
+```text
+Restyle the calculator with a warm beige and pink palette. This is a visual change only: do not change the reducer, the API client, the layout or any behaviour. Use CSS and small class changes, with no new dependencies or external fonts.
+
+Define the colours as CSS custom properties in one place:
+
+| Element | Background | Text | Hover background |
+|---|---|---|---|
+| Page | #E3DED3 | #2B2024 | |
+| Card | #F5EDE4 | | |
+| Display | #FBF9F5 | #2B2024 | |
+| Digits and "." | #FFFFFF | #2B2024 | a slightly darker warm white |
+| C and ⌫ | #EBD3D8 | #2B2024 | slightly darker |
+| √, xʸ, % of, ± | #F2A9BC | #2B2024 | #EC94AB |
+| ÷ × − + | #D81B5B | #FFFFFF | #BE144D |
+| = | #FFB020 | #2B2024 | #F59F00 |
+
+- Upper display line: #6B5D62. Error text: #B00020.
+- Disabled keys: background #EFE8E1, text #8A7D80, no shadow and no hover effect.
+
+Details:
+- Keys: 12px rounded corners and a soft warm shadow. When pressed, they move down 1px and the shadow shrinks.
+- Transitions of about 100ms, turned off with prefers-reduced-motion.
+- Display: a subtle inner shadow, and tabular numbers.
+- Operator symbols larger than the digits, so they look balanced.
+- Focus ring: 3px solid #2B2024 with a 2px offset, visible on every key.
+- Browser tab: the title "Calculator" and a simple SVG favicon in the same palette.
+
+Keep what already works: no overflow at 320px, long numbers shrink instead of being cut off, and an error never moves the keypad.
+
+Update the "Visual design" part of SPEC.md section 6. Run the tests, lint and build, report the actual results, and check 320px and desktop widths in the browser. Then stop for my review.
+```
+
+Produced: the new palette and key styles in `index.css`, the favicon, and the "Visual design" part of `SPEC.md`.

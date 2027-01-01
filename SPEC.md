@@ -206,13 +206,31 @@ The keypad prevents invalid input instead of reporting it afterwards: it cannot 
 - The layout works from 320 px wide. Every key has an accessible name, and results (including the intermediate ones of a chain) and errors are announced to screen readers. Typed digits are not.
 
 ### Visual design
-- English UI, single light theme, centered card layout with subtle shadow/border on a neutral background.
+
+- English UI, single light theme, centered card layout with a soft shadow on a warm beige page.
 - 4-column button grid with a classic calculator layout (`C`, backspace and secondary actions at the top; primary operators in the right column).
-- Distinct accent color for operators and a highlighted primary color for `=`.
-- Display uses tabular numerals (`font-variant-numeric: tabular-nums`) so digits do not shift while typing.
+- The colours are CSS custom properties, defined in one place in `index.css`:
+
+| Element | Background | Text | Hover background |
+|---|---|---|---|
+| Page | `#E3DED3` | `#2B2024` | |
+| Card | `#F5EDE4` | | |
+| Display | `#FBF9F5` | `#2B2024`; upper line `#6B5D62`; errors `#B00020` | |
+| Digits and `.` | `#FFFFFF` | `#2B2024` | `#F8F2EB` |
+| `C` and backspace | `#EBD3D8` | `#2B2024` | `#E1C3CA` |
+| `√`, `xʸ`, `% of`, `±` | `#F2A9BC` | `#2B2024` | `#EC94AB` |
+| `÷`, `×`, `−`, `+` | `#D81B5B` | `#FFFFFF` | `#BE144D` |
+| `=` | `#FFB020` | `#2B2024` | `#F59F00` |
+| Disabled keys | `#E4D9CF` | `#756A6D` | No hover effect |
+
+- Keys have 12px rounded corners and a soft warm shadow. A pressed key moves down 1px and its shadow shrinks. Disabled keys have no shadow.
+- Transitions last about 100ms, and are turned off with `prefers-reduced-motion`.
+- Operator symbols are larger than the digits.
+- The focus ring (`:focus-visible`) is 3px solid `#2B2024` with a 2px offset, and is visible on every key.
+- Display uses tabular numerals (`font-variant-numeric: tabular-nums`) so digits do not shift while typing, and has a subtle inner shadow.
 - Long numbers shrink font size dynamically instead of overflowing or truncating.
-- Clear visual distinction for disabled buttons and visible focus rings (`:focus-visible`) for keyboard navigation.
-- Error messages appear inside the display area in a distinct muted red color without shifting the keypad layout.
+- Error messages appear inside the display area without shifting the keypad layout at any width.
+- The browser tab shows the title "Calculator" and an SVG favicon in the same palette.
 
 ## 7. Design decisions
 
