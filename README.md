@@ -126,4 +126,4 @@ I used Claude in two ways. In a chat, I analysed the assignment, drafted SPEC.md
 
 Testing by hand changed the result several times. For example, I found the `5 × − 3` problem, a confusing `− 2 √` and an inconsistent backspace, and decided the new rules for each.
 
-[PROMPTS.md](PROMPTS.md) has the prompts, word for word, with a note of what each one produced.
+[PROMPTS.md](PROMPTS.md) has the Claude Code prompts, word for word, and a translated selection of the planning messages from the chat.

@@ -1,8 +1,47 @@
 # Prompts
 
-The prompts used to build this project, word for word, each with a note of what it produced.
+## Part 1: Planning with Claude (before Claude Code)
 
-## Step 1: plan and calculator package
+Before and during the implementation, I used a separate chat with Claude to analyse the assignment, compare design options and review each step. Claude also helped me draft many of the Claude Code prompts in Part 2.
+
+This is a selection: the messages that shaped the plan, in order, translated from Spanish into English. The first one is a summary. Later design changes, which I found while testing by hand, are explained in the Claude Code prompts in Part 2.
+
+### 1. Defining the project docs
+
+> I explained my goal and shared the assignment requirements with Claude, and asked for help drafting two foundational documents:
+>
+> - `SPEC.md`: defines what we are building and why — scope, API contract, edge cases, UI behavior, design decisions, testing strategy, and the definition of done.
+> - `CLAUDE.md`: defines how Claude Code should work — tech stack, commands, layer boundaries, and workflow. It is kept short because it loads in every session, and defers to `SPEC.md` for behavioral details.
+
+**Produced:** the first drafts of `SPEC.md` and `CLAUDE.md`, and five decisions for me to confirm.
+
+### 2. Confirming the five decisions
+
+> 1. Since an intuitive interface is a requirement, I would like to use a calculator keypad. However, because well-tested functionality is also a priority—and I understand that a keypad adds significant complexity due to operator precedence and edge cases—I propose a middle ground: evaluating chained operations from left to right without operator precedence. I'd like to hear your thoughts on this compromise and how you would implement it before we lock it in.
+> 2. I agree with the definition of percentage.
+> 3. Working with `float64` sounds good to me.
+> 4. Agreed on using a single endpoint.
+> 5. Great, a single container.
+
+**Produced:** the keypad with left-to-right chaining, instead of the form that Claude had proposed.
+
+### 3. Before the first prompt
+
+> Great—before building the first prompt, is there anything else I should consider?
+
+**Produced:** a check of the tools, the visual rules in the spec, and criteria for reviewing the plan.
+
+### 4. First prompt for Claude Code
+
+> Great, now that I've validated everything and taken all of this into consideration, could you help me draft my first prompt for Claude Code?
+
+**Produced:** the Plan Mode prompt in Part 2.
+
+## Part 2: Claude Code
+
+The Claude Code prompts, word for word, each with a note of what it produced.
+
+### Step 1: plan and calculator package
 
 ```text
 Read SPEC.md and CLAUDE.md in full before anything else, then check what already exists in the repository. Do not write any code yet: I want an implementation plan to review.
@@ -35,7 +74,7 @@ After I approve the plan, implement only step 1 and stop for my review.
 
 Produced: a spec review, an 11-step plan, and the Go `calculator` package with its tests.
 
-## Step 2: HTTP layer and server
+### Step 2: HTTP layer and server
 
 ```text
 Step 1 looks good. First commit Step 1 with a clear commit message, then proceed with Step 2 (HTTP layer and server), and stop for my review when it's done.
@@ -43,7 +82,7 @@ Step 1 looks good. First commit Step 1 with a clear commit message, then proceed
 
 Produced: the step 1 commit, the `httpapi` package with its tests, the server command, and the API section of the README.
 
-## Step 3: frontend project and result formatting
+### Step 3: frontend project and result formatting
 
 ```text
 Step 2 is reviewed and approved. I also ran the manual checks against the running server with curl (/health, a 200 calculation, a 422 division by zero, and a 400 missing operand) and everything worked as expected. Please commit Step 2 on feat/calculator-app with a clear commit message, then proceed with Step 3 (frontend project setup and result formatting) and stop for my review when it's done.
@@ -51,7 +90,7 @@ Step 2 is reviewed and approved. I also ran the manual checks against the runnin
 
 Produced: the step 2 commit, the React + TypeScript project with its test, lint and build commands, and `formatResult` with its tests.
 
-## Step 4: reducer, number entry
+### Step 4: reducer, number entry
 
 ```text
 Step 3 looks good (including pinning TypeScript to 6.0, adding @testing-library/dom, and keeping JavaScript's notation for very large/small results). Please commit Step 3 on feat/calculator-app with a clear commit message, then proceed with Step 4 (reducer: number entry) and stop for my review.
@@ -59,7 +98,7 @@ Step 3 looks good (including pinning TypeScript to 6.0, adding @testing-library/
 
 Produced: the step 3 commit, and the number entry part of the keypad reducer with its tests.
 
-## Step 5: reducer, operations and chaining
+### Step 5: reducer, operations and chaining
 
 ```text
 Step 4 looks good. Both behaviors are confirmed: 0 then ± showing -0 (turning into -5 when typing 5), and the leading zero in 0.5 counting toward the 15-digit limit. Please commit Step 4 on feat/calculator-app with a clear commit message, then proceed with Step 5 (reducer: operations and chaining, including the 2 + 3 × 4 = walkthrough) and stop for my review.
@@ -67,7 +106,7 @@ Step 4 looks good. Both behaviors are confirmed: 0 then ± showing -0 (turning i
 
 Produced: the step 4 commit, and operators, `√`, `% of`, `=` and chaining in the keypad reducer with their tests.
 
-## Step 6: reducer, errors and retry
+### Step 6: reducer, errors and retry
 
 ```text
 Step 5 looks good. Please commit Step 5 on feat/calculator-app with a clear commit message, then proceed with Step 6 (reducer: errors and retry, and updating SPEC.md with the √ error and 5xx decisions) and stop for my review.
@@ -75,7 +114,7 @@ Step 5 looks good. Please commit Step 5 on feat/calculator-app with a clear comm
 
 Produced: the step 5 commit, error handling and retry in the keypad reducer with their tests, and two error rules in `SPEC.md`.
 
-## Step 7: API client and hook
+### Step 7: API client and hook
 
 ```text
 Step 6 looks good, including the message "Cannot reach the server. Press the key again to retry." and the SPEC.md updates. Please commit Step 6 on feat/calculator-app with a clear commit message, then proceed with Step 7 (API client and useCalculator hook, and updating SPEC.md with the timeout decision) and stop for my review.
@@ -83,7 +122,7 @@ Step 6 looks good, including the message "Cannot reach the server. Press the key
 
 Produced: the step 6 commit, the `calculate` API client and the `useCalculator` hook with their tests, and the timeout rule in `SPEC.md`.
 
-## Step 8: keypad and display
+### Step 8: keypad and display
 
 ```text
 Step 7 looks good. Please commit Step 7 on feat/calculator-app with a clear commit message, then proceed with Step 8 (UI: display and keypad wired to useCalculator) and stop for my review.
@@ -91,7 +130,7 @@ Step 7 looks good. Please commit Step 7 on feat/calculator-app with a clear comm
 
 Produced: the step 7 commit, and the display and keypad components with a basic layout and tests for every key sequence in `SPEC.md` section 6.
 
-## Step 8b: negative numbers
+### Step 8b: negative numbers
 
 ```text
 This is step 8b, a design change to make before step 9. Read the current reducer and keypad first, and tell me briefly what has to change.
@@ -171,7 +210,7 @@ If a rule conflicts with the current reducer, tell me before changing the design
 
 Produced: the negative number rules in `SPEC.md`, the reducer and its tests, and a README entry about the decision.
 
-### Step 8b: correction to ±
+#### Step 8b: correction to ±
 
 ```text
 Good work. I confirm the three behaviours you listed. One correction before committing: my rule that "±" has no effect on 0 was a mistake. "± 5" now gives 5 with no warning, and some users press "±" before the number.
@@ -196,7 +235,7 @@ Then stop for my review. Once I approve, I want two commits: step 8 as I reviewe
 
 Produced: `±` also works before the number, in `SPEC.md`, the reducer, the tests and the README.
 
-## Step 9: physical keyboard and announcements
+### Step 9: physical keyboard and announcements
 
 ```text
 Approved. I accept the three behaviours as they are. Make the two commits, then start step 9. The physical "-" key must follow the same rules as the "−" key on the keypad. Stop for my review at the end of step 9.
@@ -204,7 +243,7 @@ Approved. I accept the three behaviours as they are. Make the two commits, then 
 
 Produced: the step 8 and 8b commits, physical keyboard support, and screen reader announcements for results and errors, with their tests.
 
-### Step 9: held keys and the = key
+#### Step 9: held keys and the = key
 
 ```text
 Yes to both:
@@ -216,7 +255,7 @@ Add tests for both, including holding "-" after a number and holding Enter with 
 
 Produced: held keys repeat only for digits and Backspace, and the physical `=` key works like Enter, with tests.
 
-## Step 10: visual design
+### Step 10: visual design
 
 ```text
 I tested the physical keyboard by hand on a Spanish layout. "^" does not work there. Do not change the code: the xʸ button covers it. Document it as a known limitation in the keyboard sections of README.md and SPEC.md: "On some keyboard layouts, such as Spanish, the browser may not report ^ as a normal key. Use the xʸ button instead.
@@ -225,7 +264,7 @@ As for the rest,approved. Commit step 9, then start step 10. Showing an error mu
 
 Produced: the documented `^` limitation, the step 9 commit, and the visual design in `index.css`.
 
-## Leading minus: a sign instead of a subtraction
+### Leading minus: a sign instead of a subtraction
 
 ```text
 While testing by hand, I found that one of our negative number rules is confusing. "− 2 √" shows 1.414, because a leading "−" means 0 − 2 and √ applies only to the 2. This is what the spec says, but users see a negative number and expect its square root to fail.
@@ -249,7 +288,7 @@ Update the tests first and confirm that they fail, then change the reducer. If a
 
 Produced: `−` at the start is the sign of the number, in `SPEC.md`, the README, the reducer and the tests.
 
-## Visual redesign: beige and pink palette
+### Visual redesign: beige and pink palette
 
 ```text
 Restyle the calculator with a warm beige and pink palette. This is a visual change only: do not change the reducer, the API client, the layout or any behaviour. Use CSS and small class changes, with no new dependencies or external fonts.
@@ -285,7 +324,7 @@ Update the "Visual design" part of SPEC.md section 6. Run the tests, lint and bu
 
 Produced: the new palette and key styles in `index.css`, the favicon, and the "Visual design" part of `SPEC.md`.
 
-## Corrections, and backspace on a pending operator
+### Corrections, and backspace on a pending operator
 
 ```text
 I tested both changes by hand and approve them, with two small corrections.
@@ -330,7 +369,7 @@ Then stop for my review. Do not commit part 2 and do not start Docker yet.
 
 Produced: the three commits for step 10, the `−` rule and the restyle. Then backspace removes a pending operator, and the upper line shows negative operands in parentheses, with tests.
 
-## Backspace returns a typed first operand as it was typed
+### Backspace returns a typed first operand as it was typed
 
 ```text
 One correction to the backspace rule, found by hand. After "9", ⌫ deletes the digit, but after "9 × ⌫" it is disabled. That is inconsistent.
@@ -361,7 +400,7 @@ After the tests pass, review calculatorReducer.ts as a strict reviewer would. Te
 
 Produced: backspace restores the typed first operand, with tests, and a review of the reducer with suggested simplifications.
 
-## Step 11a: reducer refactor and Docker
+### Step 11a: reducer refactor and Docker
 
 ```text
 Approved. Commit the backspace change first.
@@ -379,7 +418,7 @@ Build and run the image, test it with the UI and curl, including an unknown /api
 
 Produced: the backspace and refactor commits, pushed to GitHub. Then the `Dockerfile`, and static files served by the Go server, with tests.
 
-## Step 11b: coverage, README and final check
+### Step 11b: coverage, README and final check
 
 ```text
 Approved. Commit step 11a and push. Then start step 11b, the last one.
@@ -408,7 +447,7 @@ Report the actual result of each item, including anything that failed or that yo
 
 Produced: the step 11a commit, this README, `docs/coverage.md`, small updates to `SPEC.md` and `CLAUDE.md`, and a check of the definition of done from a fresh clone.
 
-## Final changes: server limits and README
+### Final changes: server limits and README
 
 ```text
 I reviewed step 11b and approve it with these changes.
@@ -430,3 +469,20 @@ Run all the tests, linters and builds, rebuild the Docker image, and update docs
 ```
 
 Produced: server timeouts and a 4 KB request limit with a test, and the final version of the README.
+
+### Planning messages from the chat
+
+```text
+Insert the content of prompts-chat.md into PROMPTS.md, after its title and before the first Claude Code prompt. Do not change its wording. Then put the existing Claude Code prompts under the heading "## Part 2: Claude Code", and adjust their heading levels if needed without changing their text.
+
+If the current introduction of PROMPTS.md contradicts Part 1, for example by saying that every prompt is word for word, move that statement to Part 2.
+
+In README.md, replace the last line of "How AI was used" with:
+"[PROMPTS.md](PROMPTS.md) has the Claude Code prompts, word for word, and a translated selection of the planning messages from the chat."
+
+Then delete prompts-chat.md, show me the diff, and stop for my review before committing.
+```
+
+Produced: Part 1 of this file, and the last line of the README.
+
+The remaining administrative prompts, such as merging and ticking the last box, are not included.
