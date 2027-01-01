@@ -360,3 +360,21 @@ After the tests pass, review calculatorReducer.ts as a strict reviewer would. Te
 ```
 
 Produced: backspace restores the typed first operand, with tests, and a review of the reducer with suggested simplifications.
+
+## Step 11a: reducer refactor and Docker
+
+```text
+Approved. Commit the backspace change first.
+
+Then apply suggestions 1, 2 and 3 as a separate refactor commit. Skip 4. The existing tests must pass without changing any expectation: if one needs to change, stop and tell me. Run the tests, lint and build before committing, then push the branch to GitHub. The keypad behaviour is now frozen.
+
+Then start step 11a, Docker. Before writing the Dockerfile, tell me briefly how the Go server will serve the static files while unknown /api routes still return an error instead of index.html.
+
+- Run the container as a non-root user.
+- The server must still work in development, without the static folder.
+- Keep the image small, and pin the base image versions to match the Go and Node versions of the project.
+
+Build and run the image, test it with the UI and curl, including an unknown /api route, and report the actual results and the image size. Then stop for my review. Do not commit step 11a yet.
+```
+
+Produced: the backspace and refactor commits, pushed to GitHub. Then the `Dockerfile`, and static files served by the Go server, with tests.

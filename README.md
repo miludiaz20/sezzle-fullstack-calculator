@@ -1,6 +1,19 @@
 # sezzle-fullstack-calculator
 Full-stack calculator application built with a Go REST API backend and a React + TypeScript frontend
 
+## Run with Docker
+
+Requires only Docker. Run these from the root of the repository:
+
+```sh
+docker build -t calculator .
+docker run --rm -p 8080:8080 calculator
+```
+
+Then open http://localhost:8080. One server provides both the UI and the API.
+
+To run the two parts separately for development, use the next two sections.
+
 ## Backend
 
 Requires Go 1.27 or later. Run these from `backend/`:
