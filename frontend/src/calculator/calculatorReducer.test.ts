@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { CalculationRequest } from '../api/calculate'
 import {
   calculatorReducer,
   initialState,
@@ -11,6 +12,14 @@ import {
 const namedKeys: Record<string, KeyAction> = {
   '.': { type: 'decimalPoint' },
   '±': { type: 'toggleSign' },
+  '+': { type: 'operator', operation: 'add' },
+  '−': { type: 'operator', operation: 'subtract' },
+  '×': { type: 'operator', operation: 'multiply' },
+  '÷': { type: 'operator', operation: 'divide' },
+  'xʸ': { type: 'operator', operation: 'power' },
+  '%of': { type: 'operator', operation: 'percentage' },
+  '√': { type: 'squareRoot' },
+  '=': { type: 'equals' },
   '⌫': { type: 'backspace' },
   C: { type: 'clear' },
 }
@@ -28,7 +37,33 @@ function toKeyAction(key: string): KeyAction {
 
 /** Presses keys separated by spaces, as SPEC.md writes them: "1 . 5". */
 function press(keys: string, state: CalculatorState = initialState): CalculatorState {
-  return keys.split(' ').map(toKeyAction).reduce(calculatorReducer, state)
+  return toKeyActions(keys).reduce(calculatorReducer, state)
+}
+
+function toKeyActions(keys: string): KeyAction[] {
+  // "% of" is one key whose name contains a space.
+  return keys.replaceAll('% of', '%of').split(' ').map(toKeyAction)
+}
+
+/**
+ * Presses the keys and answers each request with the next scripted result. The
+ * results are scripted because the frontend never calculates.
+ */
+function run(keys: string, results: number[]) {
+  const requests: CalculationRequest[] = []
+  let state = initialState
+  for (const key of toKeyActions(keys)) {
+    state = calculatorReducer(state, key)
+    if (state.inFlight) {
+      const result = results[requests.length]
+      if (result === undefined) {
+        throw new Error(`No scripted result for request ${requests.length + 1}`)
+      }
+      requests.push(state.inFlight.request)
+      state = calculatorReducer(state, { type: 'calculationSucceeded', result })
+    }
+  }
+  return { state, requests }
 }
 
 const afterResult: CalculatorState = { ...initialState, current: { kind: 'result', value: 5 } }
@@ -113,4 +148,172 @@ describe('isKeyEnabled', () => {
     expect(isKeyEnabled(state, { type: 'decimalPoint' })).toBe(true)
     expect(isKeyEnabled(state, { type: 'clear' })).toBe(true)
   })
+})
+
+describe('2 + 3 × 4 =, step by step', () => {
+  it('sends one request at × and one at =', () => {
+    let state = press('2')
+    expect(state).toEqual({ ...initialState, current: { kind: 'entry', text: '2' } })
+
+    state = press('+', state)
+    expect(state).toEqual({ ...initialState, pending: { operation: 'add', firstOperand: 2 } })
+
+    state = press('3', state)
+    const beforeFirstRequest = state
+    expect(state.current).toEqual({ kind: 'entry', text: '3' })
+    expect(state.inFlight).toBeNull()
+
+    state = press('×', state)
+    expect(state).toEqual({
+      ...beforeFirstRequest,
+      inFlight: { request: { operation: 'add', a: 2, b: 3 }, trigger: 'multiply' },
+    })
+
+    state = calculatorReducer(state, { type: 'calculationSucceeded', result: 5 })
+    expect(state).toEqual({ ...initialState, pending: { operation: 'multiply', firstOperand: 5 } })
+
+    state = press('4', state)
+    const beforeSecondRequest = state
+    expect(state.current).toEqual({ kind: 'entry', text: '4' })
+    expect(state.inFlight).toBeNull()
+
+    state = press('=', state)
+    expect(state).toEqual({
+      ...beforeSecondRequest,
+      inFlight: { request: { operation: 'multiply', a: 5, b: 4 }, trigger: 'equals' },
+    })
+
+    state = calculatorReducer(state, { type: 'calculationSucceeded', result: 20 })
+    expect(state).toEqual({ ...initialState, current: { kind: 'result', value: 20 } })
+  })
+})
+
+describe('key sequences', () => {
+  const sequences: {
+    keys: string
+    exchanges: { request: CalculationRequest; result: number }[]
+    current: CalculatorState['current']
+  }[] = [
+    // SPEC.md section 6
+    {
+      keys: '2 + 3 × 4 =',
+      exchanges: [
+        { request: { operation: 'add', a: 2, b: 3 }, result: 5 },
+        { request: { operation: 'multiply', a: 5, b: 4 }, result: 20 },
+      ],
+      current: { kind: 'result', value: 20 },
+    },
+    {
+      keys: '5 + × 3 =',
+      exchanges: [{ request: { operation: 'multiply', a: 5, b: 3 }, result: 15 }],
+      current: { kind: 'result', value: 15 },
+    },
+    {
+      keys: '9 + 1 6 √ =',
+      exchanges: [
+        { request: { operation: 'sqrt', a: 16 }, result: 4 },
+        { request: { operation: 'add', a: 9, b: 4 }, result: 13 },
+      ],
+      current: { kind: 'result', value: 13 },
+    },
+    {
+      keys: '1 5 % of 2 0 0 =',
+      exchanges: [{ request: { operation: 'percentage', a: 15, b: 200 }, result: 30 }],
+      current: { kind: 'result', value: 30 },
+    },
+    {
+      keys: '5 ± × 2 =',
+      exchanges: [{ request: { operation: 'multiply', a: -5, b: 2 }, result: -10 }],
+      current: { kind: 'result', value: -10 },
+    },
+    {
+      keys: '2 + 3 = × 4 =',
+      exchanges: [
+        { request: { operation: 'add', a: 2, b: 3 }, result: 5 },
+        { request: { operation: 'multiply', a: 5, b: 4 }, result: 20 },
+      ],
+      current: { kind: 'result', value: 20 },
+    },
+    {
+      keys: '2 + 3 = 7',
+      exchanges: [{ request: { operation: 'add', a: 2, b: 3 }, result: 5 }],
+      current: { kind: 'entry', text: '7' },
+    },
+    {
+      keys: '2 + 3 = =',
+      exchanges: [{ request: { operation: 'add', a: 2, b: 3 }, result: 5 }],
+      current: { kind: 'result', value: 5 },
+    },
+    {
+      // The second request proves that the unrounded result is used.
+      keys: '1 ÷ 3 × 3 =',
+      exchanges: [
+        { request: { operation: 'divide', a: 1, b: 3 }, result: 0.3333333333333333 },
+        { request: { operation: 'multiply', a: 0.3333333333333333, b: 3 }, result: 1 },
+      ],
+      current: { kind: 'result', value: 1 },
+    },
+
+    {
+      keys: '9 − 2 xʸ 2 =',
+      exchanges: [
+        { request: { operation: 'subtract', a: 9, b: 2 }, result: 7 },
+        { request: { operation: 'power', a: 7, b: 2 }, result: 49 },
+      ],
+      current: { kind: 'result', value: 49 },
+    },
+    {
+      keys: '1 6 √ √',
+      exchanges: [
+        { request: { operation: 'sqrt', a: 16 }, result: 4 },
+        { request: { operation: 'sqrt', a: 4 }, result: 2 },
+      ],
+      current: { kind: 'result', value: 2 },
+    },
+    {
+      // A digit after √ replaces the second number and keeps the first.
+      keys: '9 + 1 6 √ 7 =',
+      exchanges: [
+        { request: { operation: 'sqrt', a: 16 }, result: 4 },
+        { request: { operation: 'add', a: 9, b: 7 }, result: 16 },
+      ],
+      current: { kind: 'result', value: 16 },
+    },
+  ]
+
+  it.each(sequences)('$keys', ({ keys, exchanges, current }) => {
+    const { state, requests } = run(
+      keys,
+      exchanges.map((exchange) => exchange.result),
+    )
+    expect(requests).toEqual(exchanges.map((exchange) => exchange.request))
+    expect(state).toEqual({ ...initialState, current })
+  })
+})
+
+describe('while a request is in progress', () => {
+  const waiting = press('2 + 3 =')
+
+  it.each(['5', '.', '±', '+', '√', '=', '⌫', 'C'])('ignores %s', (key) => {
+    expect(isKeyEnabled(waiting, toKeyAction(key))).toBe(false)
+    expect(press(key, waiting)).toBe(waiting)
+  })
+})
+
+describe('keys that need operands', () => {
+  it.each([
+    { name: 'no number', state: initialState, operator: false, squareRoot: false, equals: false },
+    { name: 'one number', state: press('5'), operator: true, squareRoot: true, equals: false },
+    { name: 'only an operator', state: withPending, operator: true, squareRoot: false, equals: false },
+    { name: 'both numbers', state: press('3', withPending), operator: true, squareRoot: true, equals: true },
+    { name: 'a result', state: afterResult, operator: true, squareRoot: true, equals: false },
+  ])('with $name', ({ state, operator, squareRoot, equals }) => {
+    expect(isKeyEnabled(state, { type: 'operator', operation: 'add' })).toBe(operator)
+    expect(isKeyEnabled(state, { type: 'squareRoot' })).toBe(squareRoot)
+    expect(isKeyEnabled(state, { type: 'equals' })).toBe(equals)
+  })
+})
+
+it('ignores a result that nothing is waiting for', () => {
+  expect(calculatorReducer(afterResult, { type: 'calculationSucceeded', result: 9 })).toBe(afterResult)
 })

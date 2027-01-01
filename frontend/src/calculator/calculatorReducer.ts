@@ -28,8 +28,15 @@ export type KeyAction =
   | { type: 'digit'; digit: Digit }
   | { type: 'decimalPoint' }
   | { type: 'toggleSign' }
+  | { type: 'operator'; operation: BinaryOperation }
+  | { type: 'squareRoot' }
+  | { type: 'equals' }
   | { type: 'backspace' }
   | { type: 'clear' }
+
+export type ResponseAction = { type: 'calculationSucceeded'; result: number }
+
+export type CalculatorAction = KeyAction | ResponseAction
 
 export const initialState: CalculatorState = {
   pending: null,
@@ -40,9 +47,20 @@ export const initialState: CalculatorState = {
 
 /** Used by the reducer and by the buttons, so both follow the same rules. */
 export function isKeyEnabled(state: CalculatorState, key: KeyAction): boolean {
+  if (state.inFlight) {
+    // Requests must not overlap, so every key waits for the response.
+    return false
+  }
+
   switch (key.type) {
     case 'toggleSign':
+    case 'squareRoot':
       return state.current !== null
+    case 'operator':
+      // Without a current number, the key replaces the pending operator.
+      return state.current !== null || state.pending !== null
+    case 'equals':
+      return state.current !== null && state.pending !== null
     case 'backspace':
       // A result was not typed, so it cannot be edited digit by digit.
       return state.current?.kind === 'entry'
@@ -53,7 +71,13 @@ export function isKeyEnabled(state: CalculatorState, key: KeyAction): boolean {
   }
 }
 
-export function calculatorReducer(state: CalculatorState, action: KeyAction): CalculatorState {
+export function calculatorReducer(
+  state: CalculatorState,
+  action: CalculatorAction,
+): CalculatorState {
+  if (action.type === 'calculationSucceeded') {
+    return applyResult(state, action.result)
+  }
   if (!isKeyEnabled(state, action)) {
     return state
   }
@@ -65,11 +89,88 @@ export function calculatorReducer(state: CalculatorState, action: KeyAction): Ca
       return withEntry(state, appendDecimalPoint(entryText(state.current)))
     case 'toggleSign':
       return { ...state, current: state.current && toggleSign(state.current) }
+    case 'operator':
+      return pressOperator(state, action.operation)
+    case 'squareRoot':
+      return pressSquareRoot(state)
+    case 'equals':
+      return requestPending(state, 'equals')
     case 'backspace':
       return withEntry(state, entryText(state.current).slice(0, -1))
     case 'clear':
       return initialState
   }
+}
+
+function pressOperator(state: CalculatorState, operation: BinaryOperation): CalculatorState {
+  const { pending, current } = state
+  if (pending && current) {
+    return requestPending(state, operation)
+  }
+  if (current) {
+    return {
+      ...state,
+      pending: { operation, firstOperand: operandValue(current) },
+      current: null,
+    }
+  }
+  return { ...state, pending: pending && { ...pending, operation } }
+}
+
+function pressSquareRoot(state: CalculatorState): CalculatorState {
+  if (!state.current) {
+    return state
+  }
+  const request: CalculationRequest = { operation: 'sqrt', a: operandValue(state.current) }
+  return { ...state, inFlight: { request, trigger: 'sqrt' } }
+}
+
+/**
+ * Asks for the pending operation to be calculated. The reducer only describes
+ * the request; the hook sends it. `pending` and `current` stay as they are until
+ * a result arrives.
+ */
+function requestPending(
+  state: CalculatorState,
+  trigger: BinaryOperation | 'equals',
+): CalculatorState {
+  const { pending, current } = state
+  if (!pending || !current) {
+    return state
+  }
+  const request: CalculationRequest = {
+    operation: pending.operation,
+    a: pending.firstOperand,
+    b: operandValue(current),
+  }
+  return { ...state, inFlight: { request, trigger } }
+}
+
+function applyResult(state: CalculatorState, result: number): CalculatorState {
+  if (!state.inFlight) {
+    return state
+  }
+  const { trigger } = state.inFlight
+  const finished: CalculatorState = { ...state, inFlight: null }
+
+  switch (trigger) {
+    case 'equals':
+      return { ...finished, pending: null, current: { kind: 'result', value: result } }
+    case 'sqrt':
+      // The pending operation keeps waiting: 9 + √16 still has to add 9.
+      return { ...finished, current: { kind: 'result', value: result } }
+    default:
+      // An operator caused the request, so the result is its first operand.
+      return {
+        ...finished,
+        pending: { operation: trigger, firstOperand: result },
+        current: null,
+      }
+  }
+}
+
+function operandValue(operand: Operand): number {
+  return operand.kind === 'entry' ? Number(operand.text) : operand.value
 }
 
 /** Returns "" when there is no entry, so typing after a result starts a new number. */

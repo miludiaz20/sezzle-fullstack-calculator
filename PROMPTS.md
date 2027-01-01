@@ -58,3 +58,11 @@ Step 3 looks good (including pinning TypeScript to 6.0, adding @testing-library/
 ```
 
 Produced: the step 3 commit, and the number entry part of the keypad reducer with its tests.
+
+## Step 5: reducer, operations and chaining
+
+```text
+Step 4 looks good. Both behaviors are confirmed: 0 then ± showing -0 (turning into -5 when typing 5), and the leading zero in 0.5 counting toward the 15-digit limit. Please commit Step 4 on feat/calculator-app with a clear commit message, then proceed with Step 5 (reducer: operations and chaining, including the 2 + 3 × 4 = walkthrough) and stop for my review.
+```
+
+Produced: the step 4 commit, and operators, `√`, `% of`, `=` and chaining in the keypad reducer with their tests.
