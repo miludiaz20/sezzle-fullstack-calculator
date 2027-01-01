@@ -10,6 +10,8 @@ Full-stack calculator: Go REST API and React + TypeScript frontend. It is a tech
 - Backend: Go, standard library only
 - Frontend: React, TypeScript in strict mode, Vite, plain CSS
 - Tests: Go `testing` and `httptest`; Vitest and React Testing Library
+- Approved development packages: jsdom, `@testing-library/dom`, `user-event` and `jest-dom`, `@vitest/coverage-v8`, and ESLint with its TypeScript and React Hooks plugins
+- TypeScript stays on 6.0 until `typescript-eslint` supports version 7
 - Ask before adding any dependency not listed here, and say why it is needed.
 
 ## Commands
@@ -25,6 +27,11 @@ Run from `frontend/`:
 - `npm run dev` starts the UI and proxies `/api` to port 8080
 - `npm test -- --run` runs the tests once
 - `npm run lint` and `npm run build` must pass
+
+Run from the root:
+
+- `docker build -t calculator .` builds the image
+- `docker run --rm -p 8080:8080 calculator` runs the whole application on port 8080
 
 If a command changes, update this section.
 

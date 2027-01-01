@@ -1,0 +1,11 @@
+# Built or installed again inside the image.
+**/node_modules
+**/dist
+**/coverage
+
+# Not needed to build, and must never end up in an image.
+.git
+.claude
+**/.env
+**/.env.*
+*.md

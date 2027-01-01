@@ -1,0 +1,219 @@
+:root {
+  color-scheme: light;
+
+  --page: #e3ded3;
+  --card: #f5ede4;
+  --display: #fbf9f5;
+  --text: #2b2024;
+  --text-pending: #6b5d62;
+  --text-error: #b00020;
+
+  --digit: #ffffff;
+  --digit-hover: #f8f2eb;
+  --edit: #ebd3d8;
+  --edit-hover: #e1c3ca;
+  --function: #f2a9bc;
+  --function-hover: #ec94ab;
+  --operator: #d81b5b;
+  --operator-hover: #be144d;
+  --operator-text: #ffffff;
+  --equals: #ffb020;
+  --equals-hover: #f59f00;
+  --disabled: #e4d9cf;
+  --disabled-text: #756a6d;
+
+  --shadow-color: rgb(94 56 44 / 20%);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 1rem;
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.calculator {
+  width: 100%;
+  max-width: 22rem;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: var(--card);
+  box-shadow: 0 0.5rem 1.5rem var(--shadow-color);
+}
+
+/*
+ * Every line of the display has a fixed height, so the keypad never moves: not
+ * when an error appears, and not when a long number shrinks.
+ */
+.display {
+  /* Enables cqi below: 1% of the width available inside the display. */
+  container-type: inline-size;
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 12px;
+  background: var(--display);
+  box-shadow: inset 0 1px 4px var(--shadow-color);
+  text-align: right;
+}
+
+.display p {
+  margin: 0;
+}
+
+.display-pending,
+.display-current {
+  /* A digit is narrower than 0.6em, so the whole number always fits in one line. */
+  font-size: min(var(--largest-font), 100cqi / (var(--length) * 0.6));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.display-pending {
+  --largest-font: 1rem;
+  height: 1.5rem;
+  color: var(--text-pending);
+  line-height: 1.5rem;
+}
+
+.display-current {
+  --largest-font: 2.5rem;
+  height: 3rem;
+  font-weight: 500;
+  line-height: 3rem;
+}
+
+/* Two lines are always reserved. The cqi limit makes every message fit in them. */
+.display-error {
+  height: 2.8em;
+  color: var(--text-error);
+  font-size: min(0.875rem, 5.8cqi);
+  line-height: 1.4;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+/* Each colour group below only sets these custom properties. */
+.key {
+  --key-background: var(--digit);
+  --key-hover: var(--digit-hover);
+  --key-text: var(--text);
+
+  min-height: 3.25rem;
+  padding: 0;
+  /* Not visible here, but drawn by the high contrast modes that remove colours. */
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background-color: var(--key-background);
+  box-shadow: 0 2px 5px var(--shadow-color);
+  color: var(--key-text);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 100ms,
+    color 100ms,
+    box-shadow 100ms,
+    transform 100ms;
+}
+
+.key-wide {
+  grid-column: span 2;
+}
+
+.key-edit {
+  --key-background: var(--edit);
+  --key-hover: var(--edit-hover);
+}
+
+.key-function {
+  --key-background: var(--function);
+  --key-hover: var(--function-hover);
+}
+
+.key-operator {
+  --key-background: var(--operator);
+  --key-hover: var(--operator-hover);
+  --key-text: var(--operator-text);
+}
+
+.key-equals {
+  --key-background: var(--equals);
+  --key-hover: var(--equals-hover);
+}
+
+/* The symbols are smaller than digits at the same font size. */
+.key-operator,
+.key-equals {
+  font-size: 1.75rem;
+}
+
+/* Only with a mouse: a touch screen would keep the last key highlighted. */
+@media (hover: hover) {
+  .key:hover {
+    background-color: var(--key-hover);
+  }
+}
+
+.key:active {
+  box-shadow: 0 1px 2px var(--shadow-color);
+  transform: translateY(1px);
+}
+
+.key:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.key[aria-disabled='true'] {
+  background-color: var(--disabled);
+  box-shadow: none;
+  color: var(--disabled-text);
+  cursor: not-allowed;
+  transform: none;
+  /* Every request disables all the keys. The delay avoids a flash when the
+     answer is fast. The transform is not delayed, so no key stays pressed. */
+  transition-delay: 150ms, 150ms, 150ms, 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key {
+    /* Not "transition: none", which would also remove the delay above. */
+    transition-duration: 0s;
+  }
+}
+
+/* Hidden on the screen, but still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
