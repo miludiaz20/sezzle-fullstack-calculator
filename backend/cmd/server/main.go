@@ -4,6 +4,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/miludiaz20/sezzle-fullstack-calculator/backend/internal/httpapi"
 )
@@ -17,8 +18,19 @@ const (
 
 func main() {
 	log.Printf("listening on %s", address)
+	server := &http.Server{
+		Addr:    address,
+		Handler: newHandler(staticFolder),
+		// Go sets no limits by default, so a slow or broken client could hold a
+		// connection open forever. Writing has the longest limit because the page
+		// can take a while to download on a slow network.
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
 	// ListenAndServe only returns when the server cannot start or stops.
-	log.Fatal(http.ListenAndServe(address, newHandler(staticFolder)))
+	log.Fatal(server.ListenAndServe())
 }
 
 // newHandler sends API paths to the API and everything else to the static files.

@@ -65,7 +65,7 @@ Error response, for every error in the table below:
 
 | Status | Code | When |
 |---|---|---|
-| 400 | `INVALID_REQUEST` | Malformed JSON, wrong types, unknown fields, or a number too large for a float64 |
+| 400 | `INVALID_REQUEST` | Malformed JSON, wrong types, unknown fields, a number too large for a float64, or a body larger than 4 KB |
 | 400 | `UNKNOWN_OPERATION` | `operation` is missing or not in section 3 |
 | 400 | `MISSING_OPERAND` | A required operand is absent or `null` |
 | 400 | `UNEXPECTED_OPERAND` | `b` is sent with `sqrt` |
@@ -76,6 +76,8 @@ Error response, for every error in the table below:
 | 500 | `INTERNAL_ERROR` | Unexpected failure. Details are logged, never returned |
 
 `400` means the request itself is wrong. `422` means the request is well formed but the calculation is not possible.
+
+The server limits how long it waits to read a request, to write a response and on an idle connection, so a slow or broken client cannot hold connections open.
 
 ## 5. Edge cases
 

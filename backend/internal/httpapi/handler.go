@@ -12,6 +12,9 @@ import (
 	"github.com/miludiaz20/sezzle-fullstack-calculator/backend/internal/calculator"
 )
 
+// A valid request needs about 100 bytes, so this is more than enough.
+const maxBodyBytes = 4 * 1024
+
 type calculateRequest struct {
 	Operation calculator.Operation `json:"operation"`
 	// Pointers tell a missing operand (nil) apart from zero.
@@ -40,7 +43,7 @@ func handleHealth(w http.ResponseWriter, _ *http.Request) {
 }
 
 func handleCalculate(w http.ResponseWriter, r *http.Request) {
-	request, err := decodeRequest(r.Body)
+	request, err := decodeRequest(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	if err != nil {
 		writeError(w, err)
 		return

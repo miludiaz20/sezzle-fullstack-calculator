@@ -115,6 +115,25 @@ func TestCalculateErrors(t *testing.T) {
 	}
 }
 
+func TestBodySizeLimit(t *testing.T) {
+	const addition = `{"operation":"add","a":2,"b":3}`
+	// Spaces after the JSON are valid, so only the size makes the difference.
+	bodyOfSize := func(size int) string {
+		return addition + strings.Repeat(" ", size-len(addition))
+	}
+
+	t.Run("4 KB is accepted", func(t *testing.T) {
+		response := send(http.MethodPost, "/api/v1/calculate", bodyOfSize(4096))
+		assertJSON(t, response, http.StatusOK, `{"result":5}`)
+	})
+
+	t.Run("one more byte is rejected", func(t *testing.T) {
+		response := send(http.MethodPost, "/api/v1/calculate", bodyOfSize(4097))
+		assertJSON(t, response, http.StatusBadRequest,
+			`{"error":{"code":"INVALID_REQUEST","message":"The request is not valid."}}`)
+	})
+}
+
 func TestErrorFormat(t *testing.T) {
 	response := send(http.MethodPost, "/api/v1/calculate", `{"operation":"divide","a":5,"b":0}`)
 	assertJSON(t, response, http.StatusUnprocessableEntity,
