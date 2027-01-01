@@ -215,3 +215,12 @@ Add tests for both, including holding "-" after a number and holding Enter with 
 ```
 
 Produced: held keys repeat only for digits and Backspace, and the physical `=` key works like Enter, with tests.
+
+## Step 10: visual design
+
+```text
+I tested the physical keyboard by hand on a Spanish layout. "^" does not work there. Do not change the code: the xʸ button covers it. Document it as a known limitation in the keyboard sections of README.md and SPEC.md: "On some keyboard layouts, such as Spanish, the browser may not report ^ as a normal key. Use the xʸ button instead.
+As for the rest,approved. Commit step 9, then start step 10. Showing an error must not move the keypad at any width, including 320 px. Keep it to CSS and small class changes, with no new dependencies. Stop for my review, and list what I should check by hand at 320 px and at desktop width.
+```
+
+Produced: the documented `^` limitation, the step 9 commit, and the visual design in `index.css`.

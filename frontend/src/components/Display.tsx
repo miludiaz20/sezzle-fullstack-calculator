@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { CalculatorState, Operand } from '../calculator/calculatorReducer'
 import { formatResult } from '../lib/formatResult'
 import { operatorSymbols } from './operatorSymbols'
@@ -8,12 +9,18 @@ interface DisplayProps {
 
 export function Display({ state }: DisplayProps) {
   const { pending, current, errorMessage } = state
+  const pendingText = pending
+    ? `${formatResult(pending.firstOperand)} ${operatorSymbols[pending.operation]}`
+    : ''
+  const currentText = formatOperand(current)
   return (
     <div className="display" role="group" aria-label="Display">
-      <p className="display-pending">
-        {pending && `${formatResult(pending.firstOperand)} ${operatorSymbols[pending.operation]}`}
+      <p className="display-pending" style={lengthOf(pendingText)}>
+        {pendingText}
       </p>
-      <p className="display-current">{formatOperand(current)}</p>
+      <p className="display-current" style={lengthOf(currentText)}>
+        {currentText}
+      </p>
       {/* Always rendered, because screen readers only announce changes inside an
           alert that is already on the page. */}
       <p className="display-error" role="alert">
@@ -21,6 +28,12 @@ export function Display({ state }: DisplayProps) {
       </p>
     </div>
   )
+}
+
+/** Lets the CSS shrink the font of long numbers, because CSS cannot count characters. */
+function lengthOf(text: string): CSSProperties {
+  // React's types do not include custom CSS properties.
+  return { '--length': Math.max(text.length, 1) } as CSSProperties
 }
 
 function formatOperand(operand: Operand | null): string {

@@ -69,7 +69,7 @@ export function Keypad({ state, onPress }: KeypadProps) {
         <button
           key={name}
           type="button"
-          className={isWide ? 'key key-wide' : 'key'}
+          className={`key key-${action.type}${isWide ? ' key-wide' : ''}`}
           aria-label={name}
           aria-disabled={!isKeyEnabled(state, action)}
           onClick={() => onPress(action)}
