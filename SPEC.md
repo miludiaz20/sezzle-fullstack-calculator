@@ -1,6 +1,6 @@
 # Specification: Full-Stack Calculator
 
-This document was written before the implementation. It defines what is being built, the behaviour expected in edge cases, and the reasons behind the main decisions.
+This document was written before the implementation, and updated when a decision changed during development. It defines what is being built, the behaviour expected in edge cases, and the reasons behind the main decisions.
 
 ## 1. Goal
 
@@ -267,13 +267,13 @@ The keypad prevents invalid input instead of reporting it afterwards: it cannot 
 
 ```
 backend/
-  cmd/server/            starts the server
+  cmd/server/            starts the server, and serves the built frontend if it is there
   internal/calculator/   arithmetic and its rules, no HTTP
   internal/httpapi/      JSON, validation, status codes
 frontend/src/
   api/                   the only place that calls fetch
   components/            UI
-  calculator/            keypad reducer, and the hook that connects it to the API
+  calculator/            keypad reducer, physical keyboard, and the hook that connects to the API
   lib/                   result formatting
 Dockerfile               builds both and runs one server
 ```
@@ -291,10 +291,10 @@ The coverage summary is saved in `docs/coverage.md`, with the commands to reprod
 
 ## 10. Definition of done
 
-- [ ] All operations work from the UI and through `curl`
-- [ ] Every case in sections 5 and 6 has a passing test
-- [ ] Tests, linters and builds pass in both layers
-- [ ] `docker build` and `docker run` start the complete application
+- [x] All operations work from the UI and through `curl`
+- [x] Every case in sections 5 and 6 has a passing test
+- [x] Tests, linters and builds pass in both layers
+- [x] `docker build` and `docker run` start the complete application
 - [ ] The README instructions work from a fresh clone
-- [ ] The README includes setup, how to run, API examples and design decisions
-- [ ] `docs/coverage.md` and `PROMPTS.md` are up to date
+- [x] The README includes setup, how to run, API examples and design decisions
+- [x] `docs/coverage.md` and `PROMPTS.md` are up to date

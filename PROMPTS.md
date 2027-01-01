@@ -378,3 +378,55 @@ Build and run the image, test it with the UI and curl, including an unknown /api
 ```
 
 Produced: the backspace and refactor commits, pushed to GitHub. Then the `Dockerfile`, and static files served by the Go server, with tests.
+
+## Step 11b: coverage, README and final check
+
+```text
+Approved. Commit step 11a and push. Then start step 11b, the last one.
+
+README.md: the reviewer may only read this file, so make it short and easy to scan, in this order:
+1. What the project is, in two sentences, and the quickest way to run it (Docker)
+2. "Two behaviours to know": operations run left to right, so 2 + 3 × 4 = 20, and "% of" means 15 % of 200 = 30
+3. Prerequisites, then how to run the backend and frontend in development
+4. How to run the tests, with the coverage summary and a link to docs/coverage.md
+5. API: one request and response example, one error example, and the table of error codes
+6. Design decisions, each with its reason and its cost, linking to SPEC.md for details
+7. Known limitations and possible improvements
+8. How AI was used, linking to PROMPTS.md
+
+The curl examples must work in Bash. Also give one example that works in Windows PowerShell, and test it.
+
+docs/coverage.md: the real coverage of both layers from a fresh run, the commands to reproduce it, and an honest note on what is not covered and why.
+
+Then check everything against the definition of done in SPEC.md section 10:
+- Clone the branch into a new temporary folder and follow the README literally, in development mode and with Docker.
+- Check that no secrets, build output or personal paths are in the repository.
+- Check that SPEC.md, README.md and CLAUDE.md match the final code.
+
+Report the actual result of each item, including anything that failed or that you could not check. Do not claim that anything was tested if it was not. Stop for my review before committing. Do not merge into main yet.
+```
+
+Produced: the step 11a commit, this README, `docs/coverage.md`, small updates to `SPEC.md` and `CLAUDE.md`, and a check of the definition of done from a fresh clone.
+
+## Final changes: server limits and README
+
+```text
+I reviewed step 11b and approve it with these changes.
+
+1. Backend, in its own commit: set ReadHeaderTimeout, ReadTimeout, WriteTimeout and IdleTimeout on the server, and limit the request body to 4 KB. A larger body returns 400 INVALID_REQUEST. Add a test for the limit, update SPEC.md, and remove this item from the README limitations.
+
+2. README.md:
+   - Add docs/screenshot.png below the first paragraph, with alt text.
+   - Add a short "Project structure" section before "Design decisions": the main folders, one line each.
+   - Add this as the first row of the design decisions:
+     Decision: Chained operations run from left to right
+     Reason: Familiar from basic calculators, needs no expression parser, and keeps one operation per request
+     Cost: 2 + 3 × 4 gives 20, while calculators with precedence give 14
+   - Add -H 'Content-Type: application/json' to the curl examples and test them again.
+   - Replace the first paragraph of "How AI was used" with:
+     "I used Claude in two ways. In a chat, I analysed the assignment, drafted SPEC.md and CLAUDE.md, and compared design options. Then Claude Code wrote the code, the tests and most of the documentation, following a plan I approved. The work was split into small steps, and I reviewed each one before it was committed."
+
+Run all the tests, linters and builds, rebuild the Docker image, and update docs/coverage.md if the numbers changed. Report the actual results. If everything passes, commit the backend change and the documentation separately, and push. Do not merge into main.
+```
+
+Produced: server timeouts and a 4 KB request limit with a test, and the final version of the README.
