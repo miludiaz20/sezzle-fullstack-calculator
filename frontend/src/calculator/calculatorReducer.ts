@@ -12,6 +12,9 @@ export type Operand =
   | { kind: 'entry'; text: string }
   | { kind: 'result'; value: number }
 
+/** The key that caused a request. It decides what to do with the result. */
+type Trigger = BinaryOperation | 'sqrt' | 'equals'
+
 export interface CalculatorState {
   pending: {
     operation: BinaryOperation
@@ -23,8 +26,7 @@ export interface CalculatorState {
   current: Operand | null
   inFlight: {
     request: CalculationRequest
-    /** The key that caused the request. It decides what to do with the result. */
-    trigger: BinaryOperation | 'sqrt' | 'equals'
+    trigger: Trigger
   } | null
   errorMessage: string | null
 }
@@ -85,17 +87,9 @@ export function calculatorReducer(
 ): CalculatorState {
   switch (action.type) {
     case 'calculationSucceeded':
-      return applyResult(state, action.result)
     case 'calculationRejected':
-      return state.inFlight
-        ? { ...initialState, current: null, errorMessage: action.message }
-        : state
     case 'serverUnavailable':
-      // `pending` and `current` have not changed since the key was pressed, so
-      // pressing it again builds the same request.
-      return state.inFlight
-        ? { ...state, inFlight: null, errorMessage: SERVER_UNAVAILABLE_MESSAGE }
-        : state
+      return applyOutcome(state, action)
     default:
       return isKeyEnabled(state, action)
         ? pressKey({ ...state, errorMessage: null }, action)
@@ -106,9 +100,9 @@ export function calculatorReducer(
 function pressKey(state: CalculatorState, action: KeyAction): CalculatorState {
   switch (action.type) {
     case 'digit':
-      return withEntry(state, appendDigit(entryText(state.current), action.digit))
+      return setEntryText(state, appendDigit(entryText(state.current), action.digit))
     case 'decimalPoint':
-      return withEntry(state, appendDecimalPoint(entryText(state.current)))
+      return setEntryText(state, appendDecimalPoint(entryText(state.current)))
     case 'toggleSign':
       return pressToggleSign(state)
     case 'operator':
@@ -136,7 +130,7 @@ function pressBackspace(state: CalculatorState): CalculatorState {
         : { kind: 'result', value: firstOperand },
     }
   }
-  return withEntry(state, entryText(current).slice(0, -1))
+  return setEntryText(state, entryText(current).slice(0, -1))
 }
 
 function pressToggleSign(state: CalculatorState): CalculatorState {
@@ -147,36 +141,34 @@ function pressToggleSign(state: CalculatorState): CalculatorState {
   const text = entryText(current)
   if (text === '' || text === '0') {
     // There is no number to change yet, so the user is typing the sign first.
-    return withEntry(state, '-')
+    return setEntryText(state, '-')
   }
-  // For an entry of only "-", this leaves "", which withEntry handles.
-  return withEntry(state, text.startsWith('-') ? text.slice(1) : `-${text}`)
+  // For an entry of only "-", this leaves "", which setEntryText handles.
+  return setEntryText(state, text.startsWith('-') ? text.slice(1) : `-${text}`)
 }
 
 function pressOperator(state: CalculatorState, operation: BinaryOperation): CalculatorState {
-  const { pending } = state
-  const number = numberOf(state.current)
-  // A 0 that is not a result and has nothing pending is the start of a number.
-  const isStart = !pending && entryText(state.current) === '0'
-  if (operation === 'subtract' && (number === null || isStart)) {
+  const { pending, current } = state
+  const number = numberOf(current)
+  // Typed or initial, but not a result, and with nothing pending.
+  const isPlainZero = !pending && entryText(current) === '0'
+
+  if (operation === 'subtract' && (number === null || isPlainZero)) {
     // A number is expected, so "−" is its sign and not an operator.
-    return withEntry(state, '-')
+    return setEntryText(state, '-')
   }
-  if (number !== null) {
-    return pending
-      ? requestPending(state, operation)
-      : {
-          ...state,
-          pending: {
-            operation,
-            firstOperand: number,
-            firstOperandText: entryText(state.current),
-          },
-          current: null,
-        }
+  if (number === null) {
+    // Setting `current` to null also discards a sign without digits.
+    return { ...state, pending: pending && { ...pending, operation }, current: null }
   }
-  // Setting `current` to null also discards a sign without digits.
-  return { ...state, pending: pending && { ...pending, operation }, current: null }
+  if (pending) {
+    return requestPending(state, operation)
+  }
+  return {
+    ...state,
+    pending: { operation, firstOperand: number, firstOperandText: entryText(current) },
+    current: null,
+  }
 }
 
 function pressSquareRoot(state: CalculatorState): CalculatorState {
@@ -210,11 +202,23 @@ function requestPending(
   return { ...state, inFlight: { request, trigger } }
 }
 
-function applyResult(state: CalculatorState, result: number): CalculatorState {
+function applyOutcome(state: CalculatorState, outcome: CalculationOutcome): CalculatorState {
   if (!state.inFlight) {
     return state
   }
-  const { trigger } = state.inFlight
+  switch (outcome.type) {
+    case 'calculationSucceeded':
+      return applyResult(state, state.inFlight.trigger, outcome.result)
+    case 'calculationRejected':
+      return { ...initialState, current: null, errorMessage: outcome.message }
+    case 'serverUnavailable':
+      // `pending` and `current` have not changed since the key was pressed, so
+      // pressing it again builds the same request.
+      return { ...state, inFlight: null, errorMessage: SERVER_UNAVAILABLE_MESSAGE }
+  }
+}
+
+function applyResult(state: CalculatorState, trigger: Trigger, result: number): CalculatorState {
   const finished: CalculatorState = { ...state, inFlight: null }
 
   switch (trigger) {
@@ -246,7 +250,7 @@ function entryText(current: Operand | null): string {
   return current?.kind === 'entry' ? current.text : ''
 }
 
-function withEntry(state: CalculatorState, text: string): CalculatorState {
+function setEntryText(state: CalculatorState, text: string): CalculatorState {
   if (text === '') {
     // Backspace or ± removed everything. Without a pending operation this is the
     // start again, where the display holds a real 0.
