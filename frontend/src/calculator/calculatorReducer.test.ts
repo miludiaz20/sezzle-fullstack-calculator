@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { CalculationRequest } from '../api/calculate'
+import type { CalculationOutcome, CalculationRequest } from '../api/calculate'
 import {
   calculatorReducer,
   initialState,
@@ -8,7 +8,6 @@ import {
   type CalculatorState,
   type Digit,
   type KeyAction,
-  type ResponseAction,
 } from './calculatorReducer'
 
 const namedKeys: Record<string, KeyAction> = {
@@ -316,7 +315,7 @@ describe('keys that need operands', () => {
   })
 })
 
-it.each<ResponseAction>([
+it.each<CalculationOutcome>([
   { type: 'calculationSucceeded', result: 9 },
   { type: 'calculationRejected', message: 'Cannot divide by zero.' },
   { type: 'serverUnavailable' },

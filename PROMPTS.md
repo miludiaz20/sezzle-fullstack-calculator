@@ -74,3 +74,11 @@ Step 5 looks good. Please commit Step 5 on feat/calculator-app with a clear comm
 ```
 
 Produced: the step 5 commit, error handling and retry in the keypad reducer with their tests, and two error rules in `SPEC.md`.
+
+## Step 7: API client and hook
+
+```text
+Step 6 looks good, including the message "Cannot reach the server. Press the key again to retry." and the SPEC.md updates. Please commit Step 6 on feat/calculator-app with a clear commit message, then proceed with Step 7 (API client and useCalculator hook, and updating SPEC.md with the timeout decision) and stop for my review.
+```
+
+Produced: the step 6 commit, the `calculate` API client and the `useCalculator` hook with their tests, and the timeout rule in `SPEC.md`.

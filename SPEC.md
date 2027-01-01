@@ -152,6 +152,7 @@ Each row must have a frontend test.
 - A calculation error discards everything, including an operation that was waiting. For example, when `√` fails in `9 + 4 ± √`, the `9 +` is discarded too.
 - If the server cannot be reached, a general message is shown and the operation is kept, so the same key can be pressed again.
 - Any `5xx` or unreadable response counts as "the server cannot be reached". The calculation itself may be valid, so it is worth retrying.
+- A request that gets no answer within 10 seconds also counts as "the server cannot be reached". Without this limit, a request that never finishes would leave every key disabled, including `C`.
 
 ### Validation
 

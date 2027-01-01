@@ -1,4 +1,4 @@
-import type { BinaryOperation, CalculationRequest } from '../api/calculate'
+import type { BinaryOperation, CalculationOutcome, CalculationRequest } from '../api/calculate'
 
 const MAX_ENTRY_DIGITS = 15
 
@@ -36,14 +36,7 @@ export type KeyAction =
   | { type: 'backspace' }
   | { type: 'clear' }
 
-export type ResponseAction =
-  | { type: 'calculationSucceeded'; result: number }
-  /** The API answered that the calculation is not possible. */
-  | { type: 'calculationRejected'; message: string }
-  /** There was no usable answer, so the same request can be tried again. */
-  | { type: 'serverUnavailable' }
-
-export type CalculatorAction = KeyAction | ResponseAction
+export type CalculatorAction = KeyAction | CalculationOutcome
 
 export const initialState: CalculatorState = {
   pending: null,
